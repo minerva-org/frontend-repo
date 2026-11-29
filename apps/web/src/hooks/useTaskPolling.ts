@@ -61,7 +61,9 @@ export function useTaskPolling<TStatus extends TaskPollingStatus>({
             ? caught.message
             : 'No se pudo consultar la tarea.',
         );
-        clearTimer();
+        // No cancelamos la tarea por un fallo momentáneo de red o timeout.
+        // Seguiremos consultando hasta COMPLETADA o ERROR.
+        timerRef.current = window.setTimeout(poll, intervalMs);
         return;
       }
       timerRef.current = window.setTimeout(poll, intervalMs);

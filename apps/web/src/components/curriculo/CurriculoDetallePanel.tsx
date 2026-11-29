@@ -1,66 +1,233 @@
+import { useMemo, useState } from 'react';
 import type { NodoCurricular } from '../../types/CurriculoCanvasTypes.ts';
 import { nodeIcon } from './NodoCurricular.tsx';
+import {
+  findCurriculoNode,
+  findCurriculoParent,
+} from './CurriculoCanvasOperations.ts';
 
 interface Props {
+  root: NodoCurricular;
   selected: NodoCurricular | null;
   puedeEditar: boolean;
-  editingId: string | null;
+  puedeAgregarContenido?: boolean;
   editingContentId: string | null;
   editingContentText: string;
   estadoConcepto: (node: NodoCurricular) => string;
   onEditingId: (id: string | null) => void;
-  onFinishName: (id: string, nombre: string) => void;
-  onSelectChild: (id: string) => void;
   onEditingContentId: (id: string | null) => void;
   onEditingContentText: (text: string) => void;
   onApplyContent: (conceptoId: string, contenidoId: string, text: string) => void;
   onAddContent: (conceptoId: string) => void;
+  onDelete: (id: string) => void;
+  onSelectNode: (id: string) => void;
 }
 
 export default function CurriculoDetallePanel({
+  root,
   selected,
   puedeEditar,
-  editingId,
+  puedeAgregarContenido = puedeEditar,
   editingContentId,
   editingContentText,
   estadoConcepto,
   onEditingId,
-  onFinishName,
-  onSelectChild,
   onEditingContentId,
   onEditingContentText,
   onApplyContent,
   onAddContent,
+  onDelete,
+  onSelectNode,
 }: Props) {
+  const [tab, setTab] = useState<'arbol' | 'buscar'>('arbol');
+  const [drillPath, setDrillPath] = useState<string[]>([]);
+  const [busqueda, setBusqueda] = useState('');
+
+  const normalizar = (value: string) =>
+    value.normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+  const resultados = useMemo(() => {
+    const query = normalizar(busqueda.trim());
+    if (!query) return null;
+    const unidades: NodoCurricular[] = [];
+    const temas: NodoCurricular[] = [];
+    const conceptos: NodoCurricular[] = [];
+    const collect = (node: NodoCurricular) => {
+      if (normalizar(node.nombre).includes(query)) {
+        if (node.tipo === 'unidad') unidades.push(node);
+        if (node.tipo === 'tema') temas.push(node);
+        if (node.tipo === 'concepto') conceptos.push(node);
+      }
+      node.hijos.forEach(collect);
+    };
+    collect(root);
+    return { unidades, temas, conceptos };
+  }, [busqueda, root]);
+
+  let drillCurrent = root;
+  for (const id of drillPath) {
+    const next = findCurriculoNode(root, id);
+    if (next) drillCurrent = next;
+  }
+
+  const seleccionarDrill = (node: NodoCurricular) => {
+    setDrillPath((current) => [...current, node.id]);
+    onSelectNode(node.id);
+  };
+
+  const volverDrill = (index: number) => {
+    const next = drillPath.slice(0, index);
+    setDrillPath(next);
+    const target = index === 0
+      ? root
+      : findCurriculoNode(root, next[next.length - 1]);
+    if (target) onSelectNode(target.id);
+  };
+
   return (
     <aside className="curriculo-detail">
-      <h2>Detalle</h2>
-      {!selected ? (
-        <p className="text-secondary">Selecciona un nodo para ver su detalle.</p>
+      <h2>Árbol curricular</h2>
+      <div className="curriculo-detail-tabs" role="tablist">
+        <button
+          type="button"
+          className={tab === 'arbol' ? 'active' : ''}
+          onClick={() => setTab('arbol')}
+        >
+          Árbol
+        </button>
+        <button
+          type="button"
+          className={tab === 'buscar' ? 'active' : ''}
+          onClick={() => setTab('buscar')}
+        >
+          Buscar
+        </button>
+      </div>
+      {tab === 'buscar' ? (
+        <section className="curriculo-detail-search">
+          <input
+            type="search"
+            className="form-control"
+            value={busqueda}
+            placeholder="Buscar unidades, temas o conceptos"
+            onChange={(event) => setBusqueda(event.target.value)}
+            autoComplete="off"
+          />
+          {!busqueda.trim() ? (
+            <p className="text-secondary mt-3">
+              Escribe para buscar en el currículo.
+            </p>
+          ) : resultados ? (
+            <div className="curriculo-search-results">
+              {([
+                ['unidad', 'Unidades', resultados.unidades],
+                ['tema', 'Temas', resultados.temas],
+                ['concepto', 'Conceptos', resultados.conceptos],
+              ] as const).map(([tipo, titulo, items]) => (
+                <section key={tipo}>
+                  <h4>{titulo}</h4>
+                  {items.length === 0 ? (
+                    <p className="text-secondary">Sin coincidencias.</p>
+                  ) : items.map((item) => (
+                    <button
+                      type="button"
+                      className="curriculo-child-link"
+                      key={item.id}
+                      onClick={() => {
+                        setTab('arbol');
+                        onSelectNode(item.id);
+                      }}
+                    >
+                      <i className={`bi ${nodeIcon(item.tipo)} me-2`} />
+                      {item.nombre}
+                    </button>
+                  ))}
+                </section>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : !selected ? (
+        <section className="curriculo-detail-drill">
+          <nav className="curriculo-detail-breadcrumb" aria-label="Navegación curricular">
+            <button type="button" onClick={() => volverDrill(0)}>
+              {root.nombre || 'Materia'}
+            </button>
+            {drillPath.map((id, index) => {
+              const node = findCurriculoNode(root, id);
+              return node ? (
+                <span key={id}>
+                  <i className="bi bi-chevron-right" />
+                  <button type="button" onClick={() => volverDrill(index + 1)}>
+                    {node.nombre}
+                  </button>
+                </span>
+              ) : null;
+            })}
+          </nav>
+          <h3>{drillCurrent.nombre}</h3>
+          {drillCurrent.hijos.length === 0 ? (
+            <p className="text-secondary">Sin hijos.</p>
+          ) : drillCurrent.hijos.map((child) => (
+            <button
+              type="button"
+              className="curriculo-child-link"
+              key={child.id}
+              onClick={() => seleccionarDrill(child)}
+            >
+              <i className={`bi ${nodeIcon(child.tipo)} me-2`} />
+              {child.nombre}
+              <i className="bi bi-chevron-right curriculo-child-arrow" />
+            </button>
+          ))}
+        </section>
       ) : (
         <article className="curriculo-detail-card">
-          <span className="curriculo-detail-type">{selected.tipo}</span>
-          {editingId === selected.id ? (
-            <input
-              className="form-control"
-              defaultValue={selected.nombre}
-              autoFocus
-              onBlur={() => onEditingId(null)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  onFinishName(selected.id, event.currentTarget.value);
-                }
-                if (event.key === 'Escape') onEditingId(null);
-              }}
-            />
-          ) : (
-            <h3
-              onDoubleClick={() =>
-                puedeEditar && onEditingId(selected.id)
-              }
-            >
-              {selected.nombre}
-            </h3>
+          {selected.tipo !== 'materia' && (
+            <div className="curriculo-detail-card-header">
+              <button
+                type="button"
+                className="curriculo-detail-back"
+                onClick={() => {
+                  const parent = findCurriculoParent(root, selected.id);
+                  if (parent) onSelectNode(parent.id);
+                }}
+              >
+                <i className="bi bi-chevron-bar-left me-1" />
+                Atrás
+              </button>
+              <span className="curriculo-detail-type">{selected.tipo}</span>
+            </div>
+          )}
+          {selected.tipo === 'materia' && (
+            <span className="curriculo-detail-type">{selected.tipo}</span>
+          )}
+          <h3>{selected.nombre}</h3>
+          {puedeEditar && selected.tipo !== 'materia' && (
+            <div className="curriculo-detail-actions">
+              <button
+                type="button"
+                className="btn btn-outline-primary btn-sm"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onEditingId(selected.id);
+                }}
+              >
+                <i className="bi bi-pencil me-1" />
+                Editar
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-danger btn-sm"
+                onClick={() => onDelete(selected.id)}
+              >
+                <i className="bi bi-trash me-1" />
+                Eliminar
+              </button>
+            </div>
           )}
           {selected.tipo === 'concepto' ? (
             <>
@@ -115,13 +282,13 @@ export default function CurriculoDetallePanel({
                           item.origen === 'ia' ? 'is-ia' : ''
                         }`}
                         onDoubleClick={() => {
-                          if (!puedeEditar) return;
+                          if (!puedeAgregarContenido) return;
                           onEditingContentId(item.id);
                           onEditingContentText(item.descripcion);
                         }}
                       >
                         {item.descripcion}
-                        {puedeEditar && (
+                        {puedeAgregarContenido && (
                           <button
                             type="button"
                             className="btn btn-link btn-sm p-0 mt-2 d-block"
@@ -138,7 +305,7 @@ export default function CurriculoDetallePanel({
                   </article>
                 ))
               )}
-              {puedeEditar && (
+              {puedeAgregarContenido && (
                 <button
                   type="button"
                   className="btn btn-outline-secondary btn-sm"
@@ -175,7 +342,7 @@ export default function CurriculoDetallePanel({
                     type="button"
                     className="curriculo-child-link"
                     key={child.id}
-                    onClick={() => onSelectChild(child.id)}
+                    onClick={() => onSelectNode(child.id)}
                   >
                     <i className={`bi ${nodeIcon(child.tipo)} me-2`} />
                     {child.nombre}

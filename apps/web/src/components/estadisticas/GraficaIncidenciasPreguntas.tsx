@@ -73,7 +73,7 @@ export default function GraficaIncidenciasPreguntas({
         </article>
         <LeyendaGrafica
           items={[{
-            color: 'var(--seige-alerta)',
+            color: '#243c4c',
             label: 'Incidencias',
             description: 'Suma de cambios de pantalla reportados para la pregunta.',
           }]}

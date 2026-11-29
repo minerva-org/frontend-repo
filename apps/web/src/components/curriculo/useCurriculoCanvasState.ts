@@ -43,6 +43,26 @@ export function useCurriculoCanvasState(
     setZoom(Math.min(1.6, Math.max(0.6, nextZoom)));
   };
 
+  const centerNode = (id: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const position = canvasLayout.nodes.find((node) => node.id === id);
+    if (!position) return;
+    window.requestAnimationFrame(() => {
+      canvas.scrollLeft = Math.max(
+        0,
+        (position.x + position.width / 2) * zoom
+          - canvas.clientWidth / 2
+          + rootOffsetPixels,
+      );
+      canvas.scrollTop = Math.max(
+        0,
+        position.y * zoom
+          - canvas.clientHeight / 2,
+      );
+    });
+  };
+
   const toggleExpanded = (id: string) => {
     setExpandedIds((current) => {
       const next = new Set(current);
@@ -93,6 +113,7 @@ export function useCurriculoCanvasState(
     changeZoom,
     canvasRef,
     canvasLayout,
+    centerNode,
     toggleExpanded,
     replaceTree,
     findNode: (id: string) => findCurriculoNode(tree, id),

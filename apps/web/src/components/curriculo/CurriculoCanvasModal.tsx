@@ -55,11 +55,11 @@ export default function CurriculoCanvasModal({
     tree,
     setTree,
     setSelectedId,
-    editingId,
     setEditingId,
     setExpandedIds,
   } = canvasState;
   const [dirty, setDirty] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [baselineTree, setBaselineTree] = useState<NodoCurricular>(() =>
     cloneCurriculoTree(demoTree as unknown as NodoCurricular),
@@ -179,6 +179,8 @@ export default function CurriculoCanvasModal({
   };
 
   const save = async (): Promise<boolean> => {
+    if (guardando) return false;
+    setGuardando(true);
     try {
       const persisted = await putCurriculo(grupoId, tree);
       const persistedTree = curriculoBackendToNode(
@@ -209,6 +211,8 @@ export default function CurriculoCanvasModal({
         mensaje: 'No se pudo guardar el currículo. Los cambios locales siguen pendientes.',
       });
       return false;
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -291,21 +295,21 @@ export default function CurriculoCanvasModal({
           onRemoveSource={sources.removeSource}
         />
       }
-      renderDetail={({ selected, updateName }) => (
+      renderDetail={({ tree, selected, onDelete, onSelectNode }) => (
         <CurriculoDetallePanel
+          root={tree}
           selected={selected}
           puedeEditar={puedeEditar}
-          editingId={editingId}
           editingContentId={content.editingContentId}
           editingContentText={content.editingContentText}
           estadoConcepto={estadoConcepto}
           onEditingId={setEditingId}
-          onFinishName={updateName}
-          onSelectChild={setSelectedId}
+          onSelectNode={onSelectNode}
           onEditingContentId={content.setEditingContentId}
           onEditingContentText={content.setEditingContentText}
           onApplyContent={content.updateContent}
           onAddContent={content.addContent}
+          onDelete={onDelete}
         />
       )}
       estadoConcepto={estadoConcepto}
@@ -314,6 +318,7 @@ export default function CurriculoCanvasModal({
       onDirty={() => setDirty(true)}
       onClose={onClose}
       onSave={save}
+      saving={guardando}
       onDiscard={discardChanges}
     >
       <TaskGeneratingOverlay

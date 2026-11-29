@@ -6,9 +6,12 @@ import {
 import type { Materia } from '../../types/types.ts';
 import type { NodoCurricular } from '../../types/CurriculoCanvasTypes.ts';
 import {
-  extraerConceptosMateria,
+  startExtraerConceptosMateria,
+  getMateriaExtractionTask,
+  cancelMateriaExtractionTask,
   materiaExtraccionErrorMessage,
   materiaDocumentoErrorMessage,
+  validarExtraccionMateria,
 } from '../../services/materiaDocumentoService.ts';
 import { cloneCurriculoTree } from '../curriculo/CurriculoCanvasOperations.ts';
 import { useCurriculoCanvasState } from '../curriculo/useCurriculoCanvasState.ts';
@@ -17,6 +20,11 @@ import MateriaPlanPanel from './MateriaPlanPanel.tsx';
 import TaskGeneratingOverlay from '../common/TaskGeneratingOverlay.tsx';
 import { type ToastData } from '../common/Toast.tsx';
 import CurriculoCanvasEditor from '../curriculo/CurriculoCanvasEditor.tsx';
+import CurriculoDetallePanel from '../curriculo/CurriculoDetallePanel.tsx';
+import { apiClient } from '../../services/ApiClient.ts';
+import { validarMetadatosMateria } from '../../utils/materiaMetadatos.ts';
+import { useTaskPolling } from '../../hooks/useTaskPolling.ts';
+import type { MateriaExtractionTaskStatus } from '../../services/materiaDocumentoService.ts';
 import '../../styles/ModalMateria.css';
 import '../../styles/CurriculoCanvas.css';
 
@@ -166,6 +174,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
     setTree,
     setSelectedId,
     setExpandedIds,
+    setEditingId,
     replaceTree,
   } = canvasState;
   const [baselineTree, setBaselineTree] = useState<NodoCurricular>(() =>
@@ -174,14 +183,107 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
   const [dirty, setDirty] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [generando, setGenerando] = useState(false);
-  const [error, setError] = useState('');
   const [toast, setToast] = useState<ToastData | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const extraccionControllerRef = useRef<AbortController | null>(null);
+  const [extraccionProgreso, setExtraccionProgreso] =
+    useState<string | null>(null);
+  const extractionPolling = useTaskPolling<MateriaExtractionTaskStatus>({
+    enabled: true,
+    fetchStatus: (tareaId) => getMateriaExtractionTask(tareaId),
+    cancelStatus: (tareaId) => cancelMateriaExtractionTask(tareaId),
+  });
+
+  useEffect(() => {
+    if (!extraccionControllerRef.current) return;
+    if (extractionPolling.status?.progreso) {
+      setExtraccionProgreso(extractionPolling.status.progreso);
+    }
+    if (extractionPolling.status?.estado === 'COMPLETADA') {
+      const extracted = extractionPolling.status.resultado;
+      const validationError = validarExtraccionMateria(extracted);
+      if (validationError) {
+        setToast({
+          tipo: 'error',
+          mensaje: validationError,
+        });
+      } else if (extracted) {
+        const newTree: NodoCurricular = {
+          id,
+          tipo: 'materia',
+          nombre: nombre.trim(),
+          origen: 'materia',
+          revisionEstado: 'original',
+          contenido: [],
+          hijos: extracted.units.map((unidad) => ({
+            id: crypto.randomUUID(),
+            tipo: 'unidad',
+            nombre: unidad.name,
+            origen: 'ia',
+            revisionEstado: 'original',
+            contenido: [],
+            hijos: unidad.topics.map((tema) => ({
+              id: crypto.randomUUID(),
+              tipo: 'tema',
+              nombre: tema.name,
+              origen: 'ia',
+              revisionEstado: 'original',
+              contenido: [],
+              hijos: tema.concepts.map((concepto) => ({
+                id: crypto.randomUUID(),
+                tipo: 'concepto',
+                nombre: concepto.name,
+                origen: 'ia',
+                revisionEstado: 'original',
+                estadoConcepto: 'sin_contenido',
+                contenido: [],
+                hijos: [],
+              })),
+            })),
+          })),
+        };
+        replaceTree(newTree);
+        setDirty(true);
+      }
+      extraccionControllerRef.current = null;
+      setGenerando(false);
+      setExtraccionProgreso(null);
+    }
+    if (extractionPolling.status?.estado === 'ERROR') {
+      setToast({
+        tipo: 'error',
+        mensaje: extractionPolling.status.error
+          ?? 'No se pudo extraer la jerarquía curricular.',
+      });
+      extraccionControllerRef.current = null;
+      setGenerando(false);
+      setExtraccionProgreso(null);
+    }
+  }, [
+    extractionPolling.status,
+    id,
+    nombre,
+    replaceTree,
+    setDirty,
+  ]);
 
   const prefijoFinal = `${prefijo}${numero}`;
   const datosInicialesValidos =
     nombre.trim().length > 0 && prefijo.trim().length > 0;
+
+  const validarMetadatosExistentes = async (): Promise<string | null> => {
+    try {
+      const response = await apiClient.get<Materia[]>('/api/materias');
+      return validarMetadatosMateria(
+        response.data ?? [],
+        materia,
+        nombre,
+        prefijoFinal,
+      );
+    } catch {
+      return 'No se pudo verificar si el nombre o el prefijo ya existen.';
+    }
+  };
 
 
 
@@ -236,65 +338,37 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       return;
     }
 
-    setError('');
     setToast(null);
     setGenerando(true);
+    setExtraccionProgreso('Preparando el documento');
     const controller = new AbortController();
     extraccionControllerRef.current = controller;
     try {
-      const extracted = await extraerConceptosMateria(archivo, controller.signal);
-      const newTree: NodoCurricular = {
-        id: id,
-        tipo: 'materia',
-        nombre: nombre.trim(),
-        origen: 'materia',
-        revisionEstado: 'original',
-        contenido: [],
-        hijos: extracted.units.map((unidad) => ({
-          id: crypto.randomUUID(),
-          tipo: 'unidad',
-          nombre: unidad.name,
-          origen: 'ia',
-          revisionEstado: 'original',
-          contenido: [],
-          hijos: unidad.topics.map((tema) => ({
-            id: crypto.randomUUID(),
-            tipo: 'tema',
-            nombre: tema.name,
-            origen: 'ia',
-            revisionEstado: 'original',
-            contenido: [],
-            hijos: tema.concepts.map((concepto) => ({
-              id: crypto.randomUUID(),
-              tipo: 'concepto',
-              nombre: concepto.name,
-              origen: 'ia',
-              revisionEstado: 'original',
-              estadoConcepto: 'sin_contenido',
-              contenido: [],
-              hijos: [],
-            })),
-          })),
-        })),
-      };
-      replaceTree(newTree);
-      setDirty(true);
+      const tareaId = await startExtraerConceptosMateria(
+        archivo,
+        controller.signal,
+      );
+      extractionPolling.start(tareaId);
     } catch (caught) {
       if (caught instanceof Error
           && (caught.name === 'AbortError' || caught.name === 'CanceledError')) {
+        extraccionControllerRef.current = null;
+        setGenerando(false);
+        setExtraccionProgreso(null);
         return;
       }
       setToast({
         tipo: 'error',
         mensaje: materiaExtraccionErrorMessage(caught),
       });
-    } finally {
       extraccionControllerRef.current = null;
       setGenerando(false);
+      setExtraccionProgreso(null);
     }
   };
 
   const guardar = async () => {
+    if (guardando) return false;
     if (!datosInicialesValidos) {
       setToast({
         tipo: 'advertencia',
@@ -302,8 +376,17 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       });
       return false;
     }
+    const conflicto = await validarMetadatosExistentes();
+    if (conflicto) {
+      setToast({
+        tipo: 'advertencia',
+        mensaje: conflicto,
+      });
+      setMetadataConfirmada(false);
+      setEditandoMetadatos(true);
+      return false;
+    }
     setGuardando(true);
-    setError('');
     try {
       await onGuardar({
         id,
@@ -345,6 +428,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
 
   const cerrar = () => {
     extraccionControllerRef.current?.abort();
+    void extractionPolling.cancel();
     onCerrar();
   };
 
@@ -361,7 +445,6 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       setMetadataConfirmada(true);
       setEditandoMetadatos(false);
       setEditandoMetadatos(false);
-      setError('');
       return;
     }
     cerrar();
@@ -378,7 +461,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
           nombre={nombre}
           prefijo={prefijo}
           numero={numero}
-          error={error}
+          error=""
           valid={datosInicialesValidos}
           onNombreChange={(value) => {
             setNombre(value);
@@ -390,15 +473,22 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
           }}
           onNumeroChange={setNumero}
           onClose={cerrarMetadatos}
-          onConfirm={() => {
+          onConfirm={async () => {
             if (!datosInicialesValidos) return;
+            const conflicto = await validarMetadatosExistentes();
+            if (conflicto) {
+              setToast({
+                tipo: 'advertencia',
+                mensaje: conflicto,
+              });
+              return;
+            }
             const metadataChanged =
               !esEdicion
               || nombre.trim() !== materia?.nombre?.trim()
               || prefijoFinal !== materia?.prefijo;
             setSelectedId(id);
             setExpandedIds(new Set([id]));
-            setError('');
             setMetadataConfirmada(true);
             setEditandoMetadatos(false);
             setTree((current) => ({
@@ -440,6 +530,24 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             onGenerate={() => void generarDesdePlan()}
           />
         }
+        renderDetail={({ tree, selected, onDelete, onSelectNode }) => (
+          <CurriculoDetallePanel
+            root={tree}
+            selected={selected}
+            puedeEditar
+            puedeAgregarContenido={false}
+            editingContentId={null}
+            editingContentText=""
+            estadoConcepto={() => 'sin_contenido'}
+            onEditingId={setEditingId}
+            onSelectNode={onSelectNode}
+            onEditingContentId={() => undefined}
+            onEditingContentText={() => undefined}
+            onApplyContent={() => undefined}
+            onAddContent={() => undefined}
+            onDelete={onDelete}
+          />
+        )}
         estadoConcepto={() => 'sin_contenido'}
         toast={toast}
         onToastChange={setToast}
@@ -447,12 +555,19 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
         onClose={cerrar}
         onSave={guardar}
         onDiscard={descartar}
+        saving={guardando}
       >
         <TaskGeneratingOverlay
           visible={generando}
           title="Generando estructura curricular"
-          subtitle={archivo?.name}
-          onCancel={() => extraccionControllerRef.current?.abort()}
+          subtitle={[
+            extraccionProgreso,
+            archivo?.name,
+          ].filter(Boolean).join(' • ')}
+          onCancel={() => {
+            extraccionControllerRef.current?.abort();
+            void extractionPolling.cancel();
+          }}
         />
       </CurriculoCanvasEditor>
     </article>

@@ -6,6 +6,7 @@ interface Props {
   onDiscard: () => void;
   onSave: () => void;
   onEditMetadata?: () => void;
+  saving?: boolean;
 }
 
 export default function CurriculoCanvasHeader({
@@ -16,6 +17,7 @@ export default function CurriculoCanvasHeader({
   onDiscard,
   onSave,
   onEditMetadata,
+  saving = false,
 }: Props) {
   return (
     <header className="curriculo-header">
@@ -24,6 +26,7 @@ export default function CurriculoCanvasHeader({
           type="button"
           className="btn btn-outline-secondary curriculo-back"
           onClick={onBack}
+          disabled={saving}
         >
           <i className="bi bi-arrow-left me-2" />
           Volver
@@ -38,6 +41,7 @@ export default function CurriculoCanvasHeader({
                   type="button"
                   className="curriculo-edit-metadata"
                   onClick={onEditMetadata}
+                  disabled={saving}
                   aria-label="Editar nombre y clave"
                   title="Editar nombre y clave"
                 >
@@ -56,7 +60,7 @@ export default function CurriculoCanvasHeader({
           type="button"
           className="btn btn-outline-secondary"
           onClick={onDiscard}
-          disabled={!dirty}
+          disabled={!dirty || saving}
         >
           Descartar
         </button>
@@ -64,7 +68,7 @@ export default function CurriculoCanvasHeader({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={!dirty}
+          disabled={!dirty || saving}
         >
           Guardar
         </button>

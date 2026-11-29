@@ -20,6 +20,18 @@ export function findCurriculoNode(
   return null;
 }
 
+export function findCurriculoParent(
+  root: NodoCurricular,
+  id: string,
+): NodoCurricular | null {
+  for (const child of root.hijos ?? []) {
+    if (child.id === id) return root;
+    const found = findCurriculoParent(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
 export function renameCurriculoNode(
   node: NodoCurricular,
   id: string,

@@ -423,6 +423,21 @@
   background: #fffaeb;
 }
 
+.curriculo-node.is-editing {
+  border: 2px solid #D89B32;
+  background: #FFF7E6;
+  color: #5C3B00;
+  box-shadow:
+    0 0 0 3px rgba(216, 155, 50, 0.18),
+    0 6px 18px rgba(92, 59, 0, 0.12);
+}
+
+.curriculo-node.is-editing .curriculo-name-input {
+  color: #5C3B00;
+  background: transparent;
+  caret-color: #D89B32;
+}
+
 .curriculo-node.state-visto {
   border-left: 8px solid #4c8b68;
 }
@@ -529,6 +544,112 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.curriculo-detail-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.curriculo-detail-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.curriculo-detail-back {
+  border: 0;
+  background: transparent;
+  color: #465c69;
+  padding: 4px 0;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.curriculo-child-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}
+
+.curriculo-child-arrow {
+  margin-left: auto;
+  color: #8d9aa2;
+  flex: 0 0 auto;
+}
+
+.curriculo-detail-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.curriculo-detail-tabs button {
+  border: 1px solid #dfe5e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #607080;
+  padding: 7px 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.curriculo-detail-tabs button.active {
+  border-color: #465c69;
+  background: #465c69;
+  color: #fff;
+}
+
+.curriculo-detail-drill,
+.curriculo-detail-search {
+  min-width: 0;
+}
+
+.curriculo-detail-drill h3 {
+  margin: 10px 0;
+  font-size: 1rem;
+}
+
+.curriculo-detail-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+
+.curriculo-detail-breadcrumb button {
+  border: 0;
+  background: transparent;
+  color: #465c69;
+  padding: 2px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.curriculo-detail-breadcrumb i {
+  color: #9ba7ad;
+}
+
+.curriculo-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.curriculo-search-results h4 {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  color: #607080;
 }
 
 .curriculo-detail-card h3 {

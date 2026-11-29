@@ -101,41 +101,50 @@ export function materiaExtraccionErrorMessage(error: unknown): string {
   return 'No se pudo generar el desglose de la materia.';
 }
 
-export async function extraerConceptosMateria(
+export interface MateriaExtractionTaskStatus {
+  tareaId: string;
+  tipo: string;
+  estado: 'EN_COLA' | 'PROCESANDO' | 'COMPLETADA' | 'ERROR';
+  progreso: string | null;
+  resultado: ExtraccionMateriaTree | null;
+  error: string | null;
+}
+
+export async function startExtraerConceptosMateria(
   file: File,
   signal?: AbortSignal,
-): Promise<ExtraccionMateriaTree> {
-  if (!file.name.toLowerCase().endsWith('.pdf')) {
-    throw new Error('Solo se permiten archivos PDF.');
-  }
-  if (file.size <= 0) {
-    throw new Error('El archivo PDF está vacío.');
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('El archivo supera el límite de 10 MiB.');
-  }
-
+): Promise<string> {
   const form = new FormData();
   form.append('file', file);
-
-  try {
-    const { data } = await apiClient.post<ExtraccionMateriaTree>(
-      '/api/materias/extract',
-      form,
-      { timeout: 260_000, signal },
-    );
-    const validationError = validarExtraccionMateria(data);
-    if (validationError) throw new Error(validationError);
-    return data;
-  } catch (error) {
-    if (isAxiosError(error)
-        && (error.code === 'ERR_CANCELED' || error.name === 'CanceledError')) {
-      throw error;
-    }
-    if (error instanceof Error && !isAxiosError(error)) throw error;
-    throw new Error(materiaExtraccionErrorMessage(error));
-  }
+  const { data } = await apiClient.post<{ tareaId: string }>(
+    '/api/materias/extract/tareas',
+    form,
+    { timeout: 30_000, signal },
+  );
+  return data.tareaId;
 }
+
+export async function getMateriaExtractionTask(
+  tareaId: string,
+  signal?: AbortSignal,
+): Promise<MateriaExtractionTaskStatus> {
+  const { data } = await apiClient.get<MateriaExtractionTaskStatus>(
+    `/api/materias/extract/tareas/${encodeURIComponent(tareaId)}`,
+    { timeout: 30_000, signal },
+  );
+  return data;
+}
+
+export async function cancelMateriaExtractionTask(
+  tareaId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.delete(
+    `/api/materias/extract/tareas/${encodeURIComponent(tareaId)}`,
+    { timeout: 30_000, signal },
+  );
+}
+
 
 export function validarExtraccionMateria(
   tree: ExtraccionMateriaTree | null | undefined,

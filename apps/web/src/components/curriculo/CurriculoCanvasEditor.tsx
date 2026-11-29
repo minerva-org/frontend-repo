@@ -24,13 +24,16 @@ import {
 import { useCurriculoCanvasPan } from './useCurriculoCanvasPan.ts';
 import { useCurriculoDraftNode } from './useCurriculoDraftNode.ts';
 import { useCurriculoCanvasState } from './useCurriculoCanvasState.ts';
+import TaskGeneratingOverlay from '../common/TaskGeneratingOverlay.tsx';
 import '../../styles/CurriculoCanvas.css';
 
 type CanvasState = ReturnType<typeof useCurriculoCanvasState>;
 
 interface DetailContext {
+  tree: NodoCurricular;
   selected: NodoCurricular | null;
-  updateName: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+  onSelectNode: (id: string) => void;
 }
 
 interface Props {
@@ -51,6 +54,7 @@ interface Props {
   onSave: () => boolean | Promise<boolean>;
   onDiscard: () => void;
   onEditMetadata?: () => void;
+  saving?: boolean;
   children?: ReactNode;
 }
 
@@ -80,6 +84,7 @@ export default function CurriculoCanvasEditor({
   onSave,
   onDiscard,
   onEditMetadata,
+  saving = false,
   children,
 }: Props) {
   const {
@@ -95,6 +100,7 @@ export default function CurriculoCanvasEditor({
     changeZoom,
     canvasRef,
     canvasLayout,
+    centerNode,
     toggleExpanded,
   } = canvas;
   const draft = useCurriculoDraftNode();
@@ -170,11 +176,13 @@ export default function CurriculoCanvasEditor({
   };
 
   const requestBack = () => {
+    if (saving) return;
     if (!dirty) onClose();
     else setShowBackConfirm(true);
   };
 
   const discardAndExit = () => {
+    if (saving) return;
     draft.discard();
     onDiscard();
     setShowBackConfirm(false);
@@ -182,6 +190,7 @@ export default function CurriculoCanvasEditor({
   };
 
   const saveAndExit = async () => {
+    if (saving) return;
     if (await save()) {
       setShowBackConfirm(false);
       onClose();
@@ -189,6 +198,7 @@ export default function CurriculoCanvasEditor({
   };
 
   const save = async () => {
+    if (saving) return false;
     if (draft.draftNode) {
       onToastChange({
         tipo: 'advertencia',
@@ -215,6 +225,7 @@ export default function CurriculoCanvasEditor({
         onBack={requestBack}
         onDiscard={() => setShowDiscardConfirm(true)}
         onSave={() => void save()}
+        saving={saving}
         onEditMetadata={onEditMetadata}
       />
 
@@ -249,9 +260,10 @@ export default function CurriculoCanvasEditor({
           onClick={(event) => {
             const target = event.target as HTMLElement;
             if (!target.closest(
-              '.curriculo-node, .curriculo-draft-node, .curriculo-canvas-toolbar, .curriculo-legend',
+              '.curriculo-node, .curriculo-draft-node, .curriculo-canvas-toolbar, .curriculo-legend, .curriculo-detail',
             )) {
               setSelectedId(null);
+              setEditingId(null);
             }
           }}
           >
@@ -299,7 +311,10 @@ export default function CurriculoCanvasEditor({
                     const node = findCurriculoNode(tree, id);
                     return node ? estadoConcepto(node) : 'sin_contenido';
                   }}
-                  onSelect={setSelectedId}
+                  onSelect={(id) => {
+                    setSelectedId(id);
+                    setEditingId(null);
+                  }}
                   onEdit={setEditingId}
                   onFinishEdit={updateName}
                   onCancelEdit={() => setEditingId(null)}
@@ -328,10 +343,24 @@ export default function CurriculoCanvasEditor({
           <CurriculoCanvasLegend variant={variant === 'materia' ? 'materia' : undefined} />
         </section>
 
-        {renderDetail?.({ selected, updateName })}
+        {renderDetail?.({
+          tree,
+          selected,
+          onDelete: setDeleteNodeId,
+          onSelectNode: (id: string) => {
+            setSelectedId(id);
+            setEditingId(null);
+            centerNode(id);
+          },
+        })}
       </section>
 
       {children}
+      <TaskGeneratingOverlay
+        visible={saving}
+        title="Guardando cambios"
+        subtitle="Esperando respuesta del servidor"
+      />
       <CurriculoBackConfirm
         open={showBackConfirm}
         onSaveAndExit={() => void saveAndExit()}

@@ -69,6 +69,7 @@ export default function NodoCurricular({
         'curriculo-node',
         `curriculo-node-${nodo.tipo}`,
         seleccionado ? 'is-selected' : '',
+        editing ? 'is-editing' : '',
         nodo.origen === 'ia' ? 'is-ia' : '',
         noGuardado ? 'is-unsaved' : '',
         estado ? `state-${estado}` : '',
@@ -83,7 +84,7 @@ export default function NodoCurricular({
       onClick={() => onSelect(nodo.id)}
       onDoubleClick={(event) => {
         event.stopPropagation();
-        if (editable) onEdit(nodo.id);
+        if (editable && nodo.tipo !== 'materia') onEdit(nodo.id);
       }}
       draggable={editable && nodo.tipo !== 'materia'}
       onDragStart={(event) => onDragStart(event, nodo.id)}
@@ -135,7 +136,7 @@ export default function NodoCurricular({
             title={editable ? 'Doble clic para editar el nombre' : undefined}
             onDoubleClick={(event) => {
               event.stopPropagation();
-              if (editable) onEdit(nodo.id);
+              if (editable && nodo.tipo !== 'materia') onEdit(nodo.id);
             }}
           >
             {nodo.nombre}
