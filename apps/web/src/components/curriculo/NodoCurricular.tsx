@@ -1,4 +1,4 @@
-import type { CSSProperties, DragEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type DragEvent } from 'react';
 import type {
   EstadoConcepto,
   NodoCurricular as NodoCurricularData,
@@ -56,6 +56,22 @@ export default function NodoCurricular({
   position,
 }: Props) {
   const hasChildren = nodo.hijos.length > 0;
+  const committedRef = useRef(false);
+  useEffect(() => {
+    if (editing) committedRef.current = false;
+  }, [editing, nodo.id]);
+
+  const commitName = (value: string) => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    const nextName = value.trim();
+    if (nextName && nextName !== nodo.nombre) {
+      onFinishEdit(nodo.id, nextName);
+    } else {
+      onCancelEdit();
+    }
+  };
+
   const noGuardado =
     nodo.id.startsWith('TEMP-')
     || nodo.revisionEstado === 'nuevo'
@@ -81,17 +97,29 @@ export default function NodoCurricular({
         top: position.y,
         width: position.width,
       } as CSSProperties}
-      onClick={() => onSelect(nodo.id)}
+      onPointerDown={(event) => {
+        if (editing) {
+          event.stopPropagation();
+          return;
+        }
+        onSelect(nodo.id);
+      }}
+      draggable={editable && !editing && nodo.tipo !== 'materia'}
+      onDragStart={(event) => {
+        if (editing) {
+          event.preventDefault();
+          return;
+        }
+        onDragStart(event, nodo.id);
+      }}
       onDoubleClick={(event) => {
         event.stopPropagation();
         if (editable && nodo.tipo !== 'materia') onEdit(nodo.id);
       }}
-      draggable={editable && nodo.tipo !== 'materia'}
-      onDragStart={(event) => onDragStart(event, nodo.id)}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => onDrop(event, nodo.id)}
     >
-      {nodo.tipo !== 'materia' && editable && (
+      {nodo.tipo !== 'materia' && editable && !editing && (
         <button
           type="button"
           className="curriculo-node-delete"
@@ -111,19 +139,17 @@ export default function NodoCurricular({
           className="curriculo-name-input"
           defaultValue={nodo.nombre}
           autoFocus
-          onBlur={(event) => {
-            const nextName = event.currentTarget.value.trim();
-            if (nextName && nextName !== nodo.nombre) {
-              onFinishEdit(nodo.id, nextName);
-            } else {
-              onCancelEdit();
-            }
-          }}
+          onMouseDown={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+          onBlur={(event) => commitName(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
-              onFinishEdit(nodo.id, event.currentTarget.value);
+              event.preventDefault();
+              event.stopPropagation();
+              commitName(event.currentTarget.value);
             }
             if (event.key === 'Escape') {
+              committedRef.current = true;
               onCancelEdit();
             }
           }}

@@ -1,5 +1,6 @@
 
 import { useEffect,useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ToastData {
   mensaje: string;
@@ -74,33 +75,35 @@ useEffect(() => {
   if (!toast) return null;
   const config = configuracion[toast.tipo];
 
-  return (
-    <article
-      className={`toast show position-fixed top-0 end-0 m-3 border-0 shadow`}
-      role="alert"
-      aria-live="assertive"
-      aria-atomic="true"
-      style={{ zIndex: 1100, minWidth: '400px', maxWidth: '520px' }}
-    >
-      <article className={`toast-header bg-${config.clase} text-white`}>
-        <i className={`bi ${config.icono} me-2`} />
-        <strong className="me-auto">{config.titulo}</strong>
+  return createPortal(
+    (
+      <article
+        className={`toast show position-fixed top-0 end-0 m-3 border-0 shadow`}
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        style={{ zIndex: 5000, minWidth: '400px', maxWidth: '520px' }}
+      >
+        <article className={`toast-header bg-${config.clase} text-white`}>
+          <i className={`bi ${config.icono} me-2`} />
+          <strong className="me-auto">{config.titulo}</strong>
 
-        <button
-          type="button"
-          className="btn-close btn-close-white"
-          onClick={onCerrar}
-          aria-label="Cerrar"
-        />
-      </article>
+          <button
+            type="button"
+            className="btn-close btn-close-white"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+          />
+        </article>
 
-      <article className="toast-body bg-body" style={{padding: '20px 20px', fontSize:'20px'}}>
-        {toast.mensaje}
+        <article className="toast-body bg-body" style={{padding: '20px 20px', fontSize:'20px'}}>
+          {toast.mensaje}
+        </article>
+        <article className="progress rounded-0" role="progressbar" aria-valuenow={progreso} aria-valuemin={0} aria-valuemax={100} style={{height:'5px'}}>
+          <article className={`progress-bar bg-${config.clase}`} style={{width: `${progreso}%`, transition:'none'}}></article>
+        </article>
       </article>
-      <article className="progress rounded-0" role="progressbar" aria-valuenow={progreso} aria-valuemin={0} aria-valuemax={100} style={{height:'5px'}}>
-        <article className={`progress-bar bg-${config.clase}`} style={{width: `${progreso}%`, transition:'none'}}></article>
-      </article>
-      
-    </article>
+    ),
+    document.body,
   );
 }

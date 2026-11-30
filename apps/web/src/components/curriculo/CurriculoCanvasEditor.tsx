@@ -259,11 +259,21 @@ export default function CurriculoCanvasEditor({
           }
           onClick={(event) => {
             const target = event.target as HTMLElement;
+            if (target.closest('.curriculo-name-input')) return;
             if (!target.closest(
               '.curriculo-node, .curriculo-draft-node, .curriculo-canvas-toolbar, .curriculo-legend, .curriculo-detail',
             )) {
-              setSelectedId(null);
-              setEditingId(null);
+              if (editingId) {
+                const activeEditInput =
+                  canvasRef.current?.querySelector<HTMLInputElement>(
+                    '.curriculo-name-input',
+                  );
+                activeEditInput?.blur();
+              }
+              window.requestAnimationFrame(() => {
+                setSelectedId(null);
+                setEditingId(null);
+              });
             }
           }}
           >
