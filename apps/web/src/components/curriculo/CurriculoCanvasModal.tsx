@@ -202,7 +202,7 @@ export default function CurriculoCanvasModal({
       setDirty(false);
       setToast({
         tipo: 'exito',
-        mensaje: 'Currículo guardado correctamente.',
+        mensaje: 'Currículo actualizado correctamente.',
       });
       return true;
     } catch {
