@@ -143,7 +143,7 @@ export default function Materias() {
         await loadMaterias();
         setModal(null);
         setToast({
-          mensaje:'Materia guardada correctamente.',
+          mensaje:'Materia actualizada correctamente.',
           tipo:'exito'});
         return;
       }
@@ -407,7 +407,7 @@ export default function Materias() {
                                   type="button"
                                   onClick={() => abrirConfirmacionEliminacion(m)}
                                 >
-                                  Eliminar
+                                  Desactivar
                                 </button>
                               ) : null
                             ) : (
@@ -479,7 +479,7 @@ export default function Materias() {
 
           <section className="modal-body py-4">
             <p className="mb-2">
-              ¿Deseas desactivar el registro <strong>{confirmDeactivate.nombre}</strong>?
+              ¿Deseas desactivar la materia <strong>{confirmDeactivate.nombre}</strong>?
             </p>
             <p className="mb-0">
               Dejará de estar disponible para asignarse.
