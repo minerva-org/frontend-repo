@@ -4,7 +4,36 @@ import { nodeIcon } from './NodoCurricular.tsx';
 import {
   findCurriculoNode,
   findCurriculoParent,
+  hasUnsavedCurriculoChanges,
+  isUnsavedCurriculoContent,
 } from './CurriculoCanvasOperations.ts';
+
+const unsavedClass = (node: NodoCurricular) =>
+  hasUnsavedCurriculoChanges(node) ? 'is-unsaved' : undefined;
+
+interface ChildLinkProps {
+  node: NodoCurricular;
+  onClick: () => void;
+  showArrow?: boolean;
+}
+
+function ChildLink({ node, onClick, showArrow = false }: ChildLinkProps) {
+  return (
+    <button
+      type="button"
+      className={['curriculo-child-link', unsavedClass(node)]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={onClick}
+    >
+      <i className={`bi ${nodeIcon(node.tipo)} me-2`} />
+      {node.nombre}
+      {showArrow && (
+        <i className="bi bi-chevron-right curriculo-child-arrow" />
+      )}
+    </button>
+  );
+}
 
 interface Props {
   root: NodoCurricular;
@@ -131,18 +160,14 @@ export default function CurriculoDetallePanel({
                   {items.length === 0 ? (
                     <p className="text-secondary">Sin coincidencias.</p>
                   ) : items.map((item) => (
-                    <button
-                      type="button"
-                      className="curriculo-child-link"
+                    <ChildLink
                       key={item.id}
+                      node={item}
                       onClick={() => {
                         setTab('arbol');
                         onSelectNode(item.id);
                       }}
-                    >
-                      <i className={`bi ${nodeIcon(item.tipo)} me-2`} />
-                      {item.nombre}
-                    </button>
+                    />
                   ))}
                 </section>
               ))}
@@ -152,7 +177,11 @@ export default function CurriculoDetallePanel({
       ) : !selected ? (
         <section className="curriculo-detail-drill">
           <nav className="curriculo-detail-breadcrumb" aria-label="Navegación curricular">
-            <button type="button" onClick={() => volverDrill(0)}>
+            <button
+              type="button"
+              className={unsavedClass(root)}
+              onClick={() => volverDrill(0)}
+            >
               {root.nombre || 'Materia'}
             </button>
             {drillPath.map((id, index) => {
@@ -160,7 +189,11 @@ export default function CurriculoDetallePanel({
               return node ? (
                 <span key={id}>
                   <i className="bi bi-chevron-right" />
-                  <button type="button" onClick={() => volverDrill(index + 1)}>
+                  <button
+                    type="button"
+                    className={unsavedClass(node)}
+                    onClick={() => volverDrill(index + 1)}
+                  >
                     {node.nombre}
                   </button>
                 </span>
@@ -171,20 +204,26 @@ export default function CurriculoDetallePanel({
           {drillCurrent.hijos.length === 0 ? (
             <p className="text-secondary">Sin hijos.</p>
           ) : drillCurrent.hijos.map((child) => (
-            <button
-              type="button"
-              className="curriculo-child-link"
+            <ChildLink
               key={child.id}
+              node={child}
+              showArrow
               onClick={() => seleccionarDrill(child)}
-            >
-              <i className={`bi ${nodeIcon(child.tipo)} me-2`} />
-              {child.nombre}
-              <i className="bi bi-chevron-right curriculo-child-arrow" />
-            </button>
+            />
           ))}
         </section>
       ) : (
-        <article className="curriculo-detail-card">
+        <article
+          className={['curriculo-detail-card', unsavedClass(selected)]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {unsavedClass(selected) && (
+            <span className="curriculo-unsaved-badge">
+              <i className="bi bi-exclamation-circle me-1" />
+              Cambios sin guardar
+            </span>
+          )}
           {selected.tipo !== 'materia' && (
             <div className="curriculo-detail-card-header">
               <button
@@ -278,9 +317,9 @@ export default function CurriculoDetallePanel({
                       </>
                     ) : (
                       <article
-                        className={`curriculo-content ${
-                          item.origen === 'ia' ? 'is-ia' : ''
-                        }`}
+                        className={`curriculo-content${
+                          item.origen === 'ia' ? ' is-ia' : ''
+                        }${isUnsavedCurriculoContent(item) ? ' is-unsaved' : ''}`}
                         onDoubleClick={() => {
                           if (!puedeAgregarContenido) return;
                           onEditingContentId(item.id);
@@ -338,15 +377,11 @@ export default function CurriculoDetallePanel({
                 <p className="text-secondary">Sin hijos.</p>
               ) : (
                 selected.hijos.map((child) => (
-                  <button
-                    type="button"
-                    className="curriculo-child-link"
+                  <ChildLink
                     key={child.id}
+                    node={child}
                     onClick={() => onSelectNode(child.id)}
-                  >
-                    <i className={`bi ${nodeIcon(child.tipo)} me-2`} />
-                    {child.nombre}
-                  </button>
+                  />
                 ))
               )}
             </>

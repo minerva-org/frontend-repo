@@ -4,6 +4,7 @@ import type {
   NodoCurricular as NodoCurricularData,
   TipoNodoCurricular,
 } from '../../types/CurriculoCanvasTypes.ts';
+import { hasUnsavedCurriculoChanges } from './CurriculoCanvasOperations.ts';
 
 interface Props {
   nodo: NodoCurricularData;
@@ -72,11 +73,7 @@ export default function NodoCurricular({
     }
   };
 
-  const noGuardado =
-    nodo.id.startsWith('TEMP-')
-    || nodo.revisionEstado === 'nuevo'
-    || nodo.revisionEstado === 'modificado'
-    || nodo.revisionEstado === 'pendiente_revision';
+  const noGuardado = hasUnsavedCurriculoChanges(nodo);
 
   return (
     <article

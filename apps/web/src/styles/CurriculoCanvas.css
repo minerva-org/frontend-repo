@@ -578,13 +578,6 @@
   font-weight: 700;
 }
 
-.curriculo-child-link {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-}
-
 .curriculo-child-arrow {
   margin-left: auto;
   color: #8d9aa2;
@@ -726,11 +719,52 @@
 }
 
 .curriculo-child-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
   border: 1px solid #dde3e7;
   border-radius: 6px;
   background: #fff;
   padding: 8px;
   text-align: left;
+}
+
+/* Cambios sin guardar: el nodo modificado y todos sus ancestros */
+.curriculo-child-link.is-unsaved {
+  border: 2px solid #9a7000;
+  background: #fffaeb;
+  padding: 7px;
+}
+
+.curriculo-detail-card.is-unsaved {
+  padding: 10px;
+  border: 2px solid #9a7000;
+  border-radius: 8px;
+  background: #fffaeb;
+}
+
+.curriculo-detail-breadcrumb button.is-unsaved {
+  border-radius: 4px;
+  background: #fff3c9;
+  color: #7a5a00;
+}
+
+.curriculo-content.is-unsaved {
+  border-left-color: #9a7000;
+  background: #fff3c9;
+}
+
+.curriculo-unsaved-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border: 1px solid #9a7000;
+  border-radius: 999px;
+  background: #fff3c9;
+  color: #7a5a00;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .curriculo-legend {

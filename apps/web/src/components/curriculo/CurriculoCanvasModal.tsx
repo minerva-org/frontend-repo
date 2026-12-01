@@ -9,6 +9,10 @@ import CurriculoDetallePanel from './CurriculoDetallePanel.tsx';
 import { type ToastData } from '../common/Toast';
 import TaskGeneratingOverlay from '../common/TaskGeneratingOverlay.tsx';
 import { cloneCurriculoTree } from './CurriculoCanvasOperations.ts';
+import {
+  evaluateCurriculoGeneration,
+  type CurriculoGenerationResult,
+} from './CurriculoGenerationOutcome.ts';
 import { useCurriculoSources } from './useCurriculoSources.ts';
 import { useCurriculoContent } from './useCurriculoContent.ts';
 import {
@@ -54,9 +58,8 @@ export default function CurriculoCanvasModal({
   const {
     tree,
     setTree,
-    setSelectedId,
     setEditingId,
-    setExpandedIds,
+    replaceTree,
   } = canvasState;
   const [dirty, setDirty] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -80,17 +83,8 @@ export default function CurriculoCanvasModal({
             curriculo,
             materiaNombre,
           );
-          const baseline = cloneCurriculoTree(realTree);
-          setBaselineTree(baseline);
-          setTree(realTree);
-          setSelectedId(realTree.id);
-          const expanded = new Set<string>();
-          const collect = (node: NodoCurricular) => {
-            expanded.add(node.id);
-            (node.hijos ?? []).forEach(collect);
-          };
-          collect(realTree);
-          setExpandedIds(expanded);
+          setBaselineTree(cloneCurriculoTree(realTree));
+          replaceTree(realTree);
           setDirty(false);
         }
       })
@@ -110,32 +104,18 @@ export default function CurriculoCanvasModal({
   useEffect(() => {
     if (!taskPolling.status) return;
     if (taskPolling.status.estado === 'COMPLETADA') {
-      const resultado = taskPolling.status.resultado as
-        | {
-            arbol?: unknown;
-            errores?: Array<{ mensaje?: string }>;
-          }
-        | null;
-      const generationError = resultado?.errores?.find(
-        (item) => typeof item.mensaje === 'string' && item.mensaje.trim(),
-      )?.mensaje;
-      if (generationError) {
-        sources.stopGenerating();
-        setToast({
-          tipo: 'error',
-          mensaje: generationError,
-        });
-        void taskPolling.cancel();
-        return;
-      }
-      if (resultado?.arbol && typeof resultado.arbol === 'object') {
-        setTree(cloneCurriculoTree(resultado.arbol as NodoCurricular));
+      const outcome = evaluateCurriculoGeneration(
+        tree,
+        taskPolling.status.resultado as CurriculoGenerationResult | null,
+      );
+      if (outcome.aplicar) {
+        setTree(outcome.arbol);
         setDirty(true);
         sources.markNewSourcesProcessed();
-        setToast({
-          tipo: 'exito',
-          mensaje: 'El árbol se alimentó con las fuentes nuevas. Revisa los cambios antes de Guardar.',
-        });
+        setToast({ tipo: outcome.tipo, mensaje: outcome.mensaje });
+      } else {
+        sources.stopGenerating();
+        setToast({ tipo: 'error', mensaje: outcome.mensaje });
       }
       void taskPolling.cancel();
     }
@@ -146,16 +126,11 @@ export default function CurriculoCanvasModal({
         estado: taskPolling.status.estado,
         error: taskPolling.status.error,
       });
-      const userMessage =
-        taskPolling.status.error?.includes('merge')
-          ? 'La fuente no agregó información nueva al currículo. Puedes revisar o subir otra fuente.'
-          : taskPolling.status.error?.includes('invalid JSON')
-            || taskPolling.status.error?.includes('JSON')
-            ? 'El modelo no pudo interpretar la fuente. Intenta generar el contenido nuevamente.'
-            : 'No se pudo generar el contenido de la fuente. Intenta nuevamente.';
       setToast({
         tipo: 'error',
-        mensaje: userMessage,
+        mensaje:
+          taskPolling.status.error?.trim()
+          || 'No se pudo generar el contenido de la fuente. Intenta nuevamente.',
       });
       void taskPolling.cancel();
     }
@@ -164,16 +139,7 @@ export default function CurriculoCanvasModal({
   if (!open) return null;
 
   const discardChanges = () => {
-    const restored = cloneCurriculoTree(baselineTree);
-    setTree(restored);
-    setSelectedId(restored.id);
-    const expanded = new Set<string>();
-    const collect = (node: NodoCurricular) => {
-      expanded.add(node.id);
-      (node.hijos ?? []).forEach(collect);
-    };
-    collect(restored);
-    setExpandedIds(expanded);
+    replaceTree(baselineTree);
     setEditingId(null);
     setDirty(false);
   };
@@ -187,17 +153,8 @@ export default function CurriculoCanvasModal({
         persisted,
         materiaNombre,
       );
-      const persistedBaseline = cloneCurriculoTree(persistedTree);
-      setBaselineTree(persistedBaseline);
-      setTree(persistedTree);
-      setSelectedId(persistedTree.id);
-      const expanded = new Set<string>();
-      const collect = (node: NodoCurricular) => {
-        expanded.add(node.id);
-        (node.hijos ?? []).forEach(collect);
-      };
-      collect(persistedTree);
-      setExpandedIds(expanded);
+      setBaselineTree(cloneCurriculoTree(persistedTree));
+      replaceTree(persistedTree);
       setEditingId(null);
       setDirty(false);
       setToast({
@@ -220,21 +177,6 @@ export default function CurriculoCanvasModal({
     if (sources.newFiles.length === 0) return;
     sources.generate();
     try {
-      const archivos = await Promise.all(
-        sources.newFiles.map(async (entry) => {
-          const buffer = await entry.file.arrayBuffer();
-          const bytes = new Uint8Array(buffer);
-          let binary = '';
-          bytes.forEach((byte) => {
-            binary += String.fromCharCode(byte);
-          });
-          return {
-            nombre: entry.nombre,
-            contenidoBase64: window.btoa(binary),
-          };
-        }),
-      );
-
       const request: CurriculumGenerationRequest = {
         grupoId,
         materiaNombre,
@@ -246,7 +188,6 @@ export default function CurriculoCanvasModal({
         })),
         fuentesProcesadas: [],
         modoFusion: 'conservadora',
-        archivos,
       };
 
       const tareaId = await createCurriculumTask(grupoId, request);

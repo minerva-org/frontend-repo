@@ -1,4 +1,29 @@
-import type { NodoCurricular } from '../../types/CurriculoCanvasTypes.ts';
+import type {
+  ContenidoCurricular,
+  NodoCurricular,
+} from '../../types/CurriculoCanvasTypes.ts';
+
+const TEMPORARY_ID_PREFIX = 'TEMP-';
+
+export function isUnsavedCurriculoContent(
+  item: ContenidoCurricular,
+): boolean {
+  return item.id.startsWith(TEMPORARY_ID_PREFIX)
+    || item.revisionEstado !== 'original';
+}
+
+/**
+ * Un nodo tiene cambios sin guardar si él, su contenido o cualquiera de sus
+ * descendientes cambió; así los padres se marcan hasta la materia.
+ */
+export function hasUnsavedCurriculoChanges(node: NodoCurricular): boolean {
+  if (node.id.startsWith(TEMPORARY_ID_PREFIX)
+    || node.revisionEstado !== 'original') {
+    return true;
+  }
+  if ((node.contenido ?? []).some(isUnsavedCurriculoContent)) return true;
+  return (node.hijos ?? []).some(hasUnsavedCurriculoChanges);
+}
 
 export function cloneCurriculoTree(node: NodoCurricular): NodoCurricular {
   return {
