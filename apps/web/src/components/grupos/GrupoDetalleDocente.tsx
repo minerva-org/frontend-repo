@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import QuizCatalogCard, { getQuizCatalogState } from '../quizzes/QuizCatalogCard.tsx';
 import { apiClient } from '../../services/ApiClient';
 import {
@@ -53,11 +53,19 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
 
   const [segundosRestantes, setSegundosRestantes] = useState(10);
   const navigate = useNavigate();
+  const location = useLocation();
   const [docentesDisponibles, setDocentesDisponibles] = useState<PersonaRecord[]>([]);
   const [modalAsignarDocente, setModalAsignarDocente] = useState(false);
   const [docenteSeleccionado, setDocenteSeleccionado] = useState('');
   const [asignandoDocente, setAsignandoDocente] = useState(false);
   
+  useEffect(() => {
+  const toastState = (location.state as { toast?: ToastData } | null)?.toast;
+  if (!toastState) return;
+
+  setToast(toastState);
+  navigate(location.pathname, { replace: true, state: null });
+}, [location.state, location.pathname, navigate]);
 
   useEffect(()=>{
     if(!quizPorBorrar) return;

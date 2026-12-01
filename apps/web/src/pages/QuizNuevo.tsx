@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -88,8 +88,9 @@ export default function QuizNuevo() {
   const [opcionesOriginales, setOpcionesOriginales] = useState<Record<string, Opcion[]>>({});
   const [nombreGrupo, setNombreGrupo] = useState('');
   const [quizPrompt, setQuizPrompt] = useState('');
-  const [quizCurriculo, setQuizCurriculo] =
-    useState<CurriculoGrupoCatalogo | null>(null);
+  const [quizCurriculo, setQuizCurriculo] = useState<CurriculoGrupoCatalogo | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const cerrarToast = useCallback(() => { setToast(null);}, []);
 
   const temasDeUnidad = useMemo(
     () => (unidadId: string) => temas.filter((tema) => tema.unidadId === unidadId),
@@ -551,7 +552,7 @@ export default function QuizNuevo() {
       }
 
       if (!code) {
-        setError('No se pudo localizar el grupo asociado al quiz.');
+        setError(mensaje);
         return;
       }
 
@@ -579,8 +580,7 @@ export default function QuizNuevo() {
           ? await apiClient.patch(`/api/quizzes/${quizId}`, payloadQuiz)
           : await apiClient.post('/api/quizzes', payloadQuiz);
 
-        createdQuizId =
-          (quizResponse.data as { id?: string }).id ?? quizId ?? payloadQuiz.id;
+        createdQuizId = (quizResponse.data as { id?: string }).id ?? quizId ?? payloadQuiz.id;
 
         if (!esEdicion) {
           for (const pregunta of preguntas) {
@@ -653,18 +653,26 @@ export default function QuizNuevo() {
         }
         
 
-        navigate(`/grupos/${code}`);
+        navigate(`/grupos/${code}`, {state: {
+          toast:{
+            mensaje: esEdicion ? 'Quiz actualizado correctamente.' : 'Quiz creado correctamente.',
+            tipo: 'exito',
+          } satisfies ToastData,
+        }, });
 
       } catch (requestError) {
         console.error('Error saving quiz:', requestError);
+        let mensaje = 'Ocurrió un error al guardar el quiz. Intenta nuevamente más tarde.';
+
         if (!esEdicion && createdQuizId) {
           try {
             await apiClient.delete(`/api/quizzes/${createdQuizId}`);
           } catch (cleanupError) {
             console.error('Error cleaning incomplete quiz:', cleanupError);
+            mensaje = 'Ocurrió un error al guardar el quiz y no se pudo limpiar el quiz incompleto. Intenta nuevamente más tarde.';    
           }
         }
-        setError('Ocurrió un error al guardar el quiz. Intenta nuevamente más tarde.');
+        setToast({mensaje, tipo: 'error'});
       }
   }
 
@@ -898,12 +906,7 @@ export default function QuizNuevo() {
           || 'Esto puede tardar unos minutos'}
         onCancel={() => void quizPolling.cancel()}
       />
-      <Toast
-        toast={error
-          ? { tipo: 'error', mensaje: error } satisfies ToastData
-          : null}
-        onCerrar={() => setError(null)}
-      />
+      <Toast toast={toast} onCerrar={cerrarToast}/>
     </article>
   );
 }
