@@ -14,6 +14,13 @@ describe('materiaDocumentoErrorMessage', () => {
     expect(materiaDocumentoErrorMessage(error)).toContain('10 MiB');
   });
 
+  // Input: 409 sin cuerpo (un proxy lo descartó).
+  // Resultado esperado: explicar que el archivo ya está en otra materia.
+  it('explica que el archivo ya pertenece a otra materia', () => {
+    const error = { response: { status: 409, data: '' }, isAxiosError: true };
+    expect(materiaDocumentoErrorMessage(error)).toContain('otra materia');
+  });
+
   // Input: error 403 sin mensaje backend.
   // Resultado esperado: explicar falta de permiso.
   it('describe la falta de permiso', () => {

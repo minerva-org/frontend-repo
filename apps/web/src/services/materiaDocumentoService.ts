@@ -196,7 +196,10 @@ export function materiaDocumentoErrorMessage(
       return 'El archivo supera el límite permitido de 10 MiB.';
     }
     if (error.response?.status === 415) {
-      return 'El archivo no tiene un formato PDF válido.';
+      return 'El contenido del archivo no corresponde a su extensión. Verifica que sea el documento correcto.';
+    }
+    if (error.response?.status === 409) {
+      return 'Este archivo ya está en uso como plan de estudio de otra materia. Sube un archivo distinto.';
     }
     if (error.response?.status === 403) {
       return 'No tienes permiso para subir el plan de estudio de esta materia.';
