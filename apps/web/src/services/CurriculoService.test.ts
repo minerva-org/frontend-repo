@@ -2,7 +2,41 @@ import { describe, expect, it } from 'vitest';
 import {
   curriculoBackendToNode,
   curriculoNodeToBackendPayload,
+  fuenteUploadErrorMessage,
 } from './CurriculoService';
+
+describe('fuenteUploadErrorMessage', () => {
+  it('muestra el mensaje que explica el backend', () => {
+    const error = {
+      isAxiosError: true,
+      response: {
+        status: 413,
+        data: { mensaje: 'El archivo supera el tamaño máximo permitido (10 MB).' },
+      },
+    };
+
+    expect(fuenteUploadErrorMessage(error)).toBe(
+      'El archivo supera el tamaño máximo permitido (10 MB).',
+    );
+  });
+
+  it('explica el límite aunque el 413 llegue sin cuerpo (proxy)', () => {
+    const error = { isAxiosError: true, response: { status: 413, data: '<html>413</html>' } };
+
+    const message = fuenteUploadErrorMessage(error);
+
+    expect(message).toContain('10 MB');
+    expect(message).not.toContain('html');
+  });
+
+  it('no deja el mensaje genérico de axios', () => {
+    const error = new Error('Request failed with status code 500');
+
+    expect(fuenteUploadErrorMessage(error)).toBe(
+      'No se pudo subir la fuente. Inténtalo de nuevo.',
+    );
+  });
+});
 
 describe('CurriculoService', () => {
   it('adapta currículo backend anidado al nodo de canvas', () => {

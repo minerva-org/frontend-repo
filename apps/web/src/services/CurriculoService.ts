@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { apiClient } from './ApiClient';
 import type {
   NodoCurricular,
@@ -157,6 +158,36 @@ export async function uploadFuente(grupoId: string, file: File) {
     form,
   );
   return response.data;
+}
+
+const MAX_SOURCE_SIZE_MESSAGE =
+  'El archivo supera el tamaño máximo permitido (10 MB). '
+  + 'Comprímelo o divídelo en partes más pequeñas e inténtalo de nuevo.';
+
+/** Explica por qué falló la subida de una fuente, con el mensaje del backend si existe. */
+export function fuenteUploadErrorMessage(error: unknown): string {
+  if (isAxiosError<{ mensaje?: string; message?: string } | string>(error)) {
+    const data = error.response?.data;
+    const backendMessage = data && typeof data === 'object'
+      ? data.mensaje || data.message
+      : undefined;
+    if (typeof backendMessage === 'string' && backendMessage.trim()) {
+      return backendMessage.trim();
+    }
+    // Un proxy puede responder 413 con HTML o sin cuerpo.
+    if (error.response?.status === 413) return MAX_SOURCE_SIZE_MESSAGE;
+    if (error.code === 'ERR_NETWORK') {
+      return 'No se pudo contactar al servidor. Revisa tu conexión e inténtalo de nuevo.';
+    }
+    if (error.code === 'ECONNABORTED') {
+      return 'Se agotó el tiempo de espera mientras se subía la fuente.';
+    }
+  }
+  if (error instanceof Error && error.message.trim()
+      && !/^Request failed with status code/.test(error.message)) {
+    return error.message.trim();
+  }
+  return 'No se pudo subir la fuente. Inténtalo de nuevo.';
 }
 
 export async function removeFuente(

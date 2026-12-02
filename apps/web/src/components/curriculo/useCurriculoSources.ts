@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CurriculoSourceEntry } from './CurriculoFuentePanel.tsx';
 import {
+  fuenteUploadErrorMessage,
   getFuentes,
   uploadFuente,
   removeFuente,
@@ -69,11 +70,7 @@ export function useCurriculoSources(grupoId: string) {
         },
       ]);
     } catch (caught) {
-      setUploadError(
-        caught instanceof Error
-          ? caught.message
-          : 'No se pudo subir la fuente.',
-      );
+      setUploadError(fuenteUploadErrorMessage(caught));
     } finally {
       setUploading(false);
     }
