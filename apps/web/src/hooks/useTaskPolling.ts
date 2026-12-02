@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TaskLifecycle } from './TaskLifecycle';
 
 export interface TaskPollingStatus {
   estado: string;
@@ -32,6 +33,10 @@ export function useTaskPolling<TStatus extends TaskPollingStatus>({
   cancelStatusRef.current = cancelStatus;
   isTerminalRef.current = isTerminal;
 
+  const [lifecycle] = useState(() => new TaskLifecycle(cancelStatusRef));
+
+  useEffect(() => () => lifecycle.dispose(), [lifecycle]);
+
   useEffect(() => {
     if (!enabled || !taskId) return;
 
@@ -51,6 +56,7 @@ export function useTaskPolling<TStatus extends TaskPollingStatus>({
         setStatus(next);
         setError(null);
         if (isTerminalRef.current(next)) {
+          lifecycle.finish();
           clearTimer();
           return;
         }
@@ -74,34 +80,45 @@ export function useTaskPolling<TStatus extends TaskPollingStatus>({
       cancelled = true;
       clearTimer();
     };
-  }, [enabled, intervalMs, taskId]);
+  }, [enabled, intervalMs, lifecycle, taskId]);
 
+  const clear = () => {
+    setStatus(null);
+    setError(null);
+    setTaskId(null);
+  };
+
+  /** Llamar justo antes de crear la tarea, para poder cancelarla aunque aún no tenga id. */
+  const begin = () => {
+    lifecycle.begin();
+    clear();
+  };
+
+  /** Devuelve false si el usuario canceló mientras se creaba la tarea. */
   const start = (id: string) => {
+    if (!lifecycle.start(id)) return false;
     setStatus(null);
     setError(null);
     setTaskId(id);
+    return true;
   };
 
-  const cancel = async () => {
-    if (!taskId) return;
-    if (cancelStatusRef.current) {
-      await cancelStatusRef.current(taskId);
-    }
-    setStatus(null);
-    setError(null);
-    setTaskId(null);
+  /** Deja de consultar de inmediato y pide cancelar la tarea en segundo plano. */
+  const cancel = () => {
+    lifecycle.cancel();
+    clear();
   };
 
   const reset = () => {
-    setStatus(null);
-    setError(null);
-    setTaskId(null);
+    lifecycle.reset();
+    clear();
   };
 
   return {
     taskId,
     status,
     error,
+    begin,
     start,
     cancel,
     reset,

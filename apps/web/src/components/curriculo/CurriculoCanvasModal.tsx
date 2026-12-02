@@ -176,6 +176,7 @@ export default function CurriculoCanvasModal({
   const generateFromSources = async () => {
     if (sources.newFiles.length === 0) return;
     sources.generate();
+    taskPolling.begin();
     try {
       const request: CurriculumGenerationRequest = {
         grupoId,
@@ -193,6 +194,7 @@ export default function CurriculoCanvasModal({
       const tareaId = await createCurriculumTask(grupoId, request);
       taskPolling.start(tareaId);
     } catch (caught) {
+      taskPolling.reset();
       sources.stopGenerating();
       setToast({
         tipo: 'error',
@@ -202,6 +204,15 @@ export default function CurriculoCanvasModal({
             : 'No se pudo iniciar la generación de contenido.',
       });
     }
+  };
+
+  const cancelGeneration = () => {
+    taskPolling.cancel();
+    sources.stopGenerating();
+    setToast({
+      tipo: 'advertencia',
+      mensaje: 'Generación cancelada. La fuente sigue pendiente de procesar.',
+    });
   };
 
   return (
@@ -270,9 +281,7 @@ export default function CurriculoCanvasModal({
         subtitle={taskPolling.status?.progreso
           || sources.sourceName
           || 'Fuente nueva'}
-        onCancel={taskPolling.tareaId
-          ? () => void taskPolling.cancel()
-          : undefined}
+        onCancel={cancelGeneration}
       />
     </CurriculoCanvasEditor>
   );

@@ -19,6 +19,7 @@ export function useCurriculoTaskPolling(
     tareaId: polling.taskId,
     status: polling.status,
     error: polling.error,
+    begin: polling.begin,
     start: polling.start,
     cancel: polling.cancel,
     reset: polling.reset,

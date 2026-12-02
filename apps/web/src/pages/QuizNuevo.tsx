@@ -369,6 +369,7 @@ export default function QuizNuevo() {
     }
 
     setError(null);
+    quizPolling.begin();
     try {
       const tareaId = await createQuizGenerationTask(code, {
         prompt: quizPrompt.trim()
@@ -377,6 +378,7 @@ export default function QuizNuevo() {
       });
       quizPolling.start(tareaId);
     } catch (caught) {
+      quizPolling.reset();
       setError(
         caught instanceof Error
           ? caught.message
@@ -904,7 +906,7 @@ export default function QuizNuevo() {
         title="Generando preguntas del quiz"
         subtitle={quizPolling.status?.progreso
           || 'Esto puede tardar unos minutos'}
-        onCancel={() => void quizPolling.cancel()}
+        onCancel={quizPolling.cancel}
       />
       <Toast toast={toast} onCerrar={cerrarToast}/>
     </article>

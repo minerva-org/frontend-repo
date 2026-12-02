@@ -194,6 +194,17 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
     cancelStatus: (tareaId) => cancelMateriaExtractionTask(tareaId),
   });
 
+  const stopExtraction = () => {
+    extraccionControllerRef.current = null;
+    setGenerando(false);
+    setExtraccionProgreso(null);
+  };
+
+  const cancelExtraction = () => {
+    extractionPolling.cancel();
+    stopExtraction();
+  };
+
   useEffect(() => {
     if (!extraccionControllerRef.current) return;
     if (extractionPolling.status?.progreso) {
@@ -245,9 +256,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
         replaceTree(newTree);
         setDirty(true);
       }
-      extraccionControllerRef.current = null;
-      setGenerando(false);
-      setExtraccionProgreso(null);
+      stopExtraction();
     }
     if (extractionPolling.status?.estado === 'ERROR') {
       setToast({
@@ -255,9 +264,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
         mensaje: extractionPolling.status.error
           ?? 'No se pudo extraer la jerarquía curricular.',
       });
-      extraccionControllerRef.current = null;
-      setGenerando(false);
-      setExtraccionProgreso(null);
+      stopExtraction();
     }
   }, [
     extractionPolling.status,
@@ -343,6 +350,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
     setExtraccionProgreso('Preparando el documento');
     const controller = new AbortController();
     extraccionControllerRef.current = controller;
+    extractionPolling.begin();
     try {
       const tareaId = await startExtraerConceptosMateria(
         archivo,
@@ -350,20 +358,17 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       );
       extractionPolling.start(tareaId);
     } catch (caught) {
+      extractionPolling.reset();
       if (caught instanceof Error
           && (caught.name === 'AbortError' || caught.name === 'CanceledError')) {
-        extraccionControllerRef.current = null;
-        setGenerando(false);
-        setExtraccionProgreso(null);
+        stopExtraction();
         return;
       }
       setToast({
         tipo: 'error',
         mensaje: materiaExtraccionErrorMessage(caught),
       });
-      extraccionControllerRef.current = null;
-      setGenerando(false);
-      setExtraccionProgreso(null);
+      stopExtraction();
     }
   };
 
@@ -427,8 +432,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
   };
 
   const cerrar = () => {
-    extraccionControllerRef.current?.abort();
-    void extractionPolling.cancel();
+    cancelExtraction();
     onCerrar();
   };
 
@@ -564,10 +568,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             extraccionProgreso,
             archivo?.name,
           ].filter(Boolean).join(' • ')}
-          onCancel={() => {
-            extraccionControllerRef.current?.abort();
-            void extractionPolling.cancel();
-          }}
+          onCancel={cancelExtraction}
         />
       </CurriculoCanvasEditor>
     </article>
