@@ -81,7 +81,7 @@ export default function QuizNuevo() {
   const [fechaCierre, setFechaCierre] = useState('');
   const [horaCierre, setHoraCierre] = useState('');
   const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [quizCargado, setQuizCargado] = useState(false);
   const [preguntasEliminadas, setPreguntasEliminadas] = useState<{preguntaId:string; quizXPreguntaId?:string}[]>([]);
