@@ -39,6 +39,7 @@ export const sidebarConfigByRole: Record<string, SidebarConfig> = {
           { to: '/planteles', label: 'Planteles', icon: 'bi-building' },
           { to: '/directores-planteles', label: 'Directores', icon: 'bi-people' },
           { to: '/materias', label: 'Materias', icon: 'bi-journal-bookmark' },
+          { to: '/periodos', label: 'Periodos Académicos', icon: 'bi-calendar' },
         ],
       },
     ],

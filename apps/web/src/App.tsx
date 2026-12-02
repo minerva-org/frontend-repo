@@ -20,6 +20,7 @@ import CatalogoAlumnos from './pages/CatalogoAlumnos.tsx';
 import LaboratorioAgente from './pages/LaboratorioAgente.tsx';
 import MiPerfil from './pages/MiPerfil.tsx'
 import UnirseAGrupo from './pages/UnirseAGrupo.tsx'
+import Periodos from './pages/Periodo.tsx'
 
 export default function App() {
   return (
@@ -34,6 +35,12 @@ export default function App() {
             <Route path="/laboratorio-agente" element={
               <ProtectedRoute allowedRoles={['dev']}>
                 <LaboratorioAgente />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/periodos" element={
+              <ProtectedRoute allowedRoles={['coordinador', 'directorPlantel', 'directorGeneral', 'admin', 'dev']}>
+                <Periodos />
               </ProtectedRoute>
             } />
             <Route path="/grupos" element={
