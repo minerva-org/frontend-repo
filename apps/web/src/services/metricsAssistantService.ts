@@ -3,6 +3,7 @@ import { apiClient } from './ApiClient';
 export type MetricsAssistantScope =
   | 'QUIZ'
   | 'GRUPO'
+  | 'DOCENTE'
   | 'PLANTEL'
   | 'INSTITUCION';
 

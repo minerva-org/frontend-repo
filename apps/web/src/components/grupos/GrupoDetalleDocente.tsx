@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import Toast, {type ToastData} from '../common/Toast';
 import CurriculoCanvasModal from '../curriculo/CurriculoCanvasModal.tsx';
 import SolicitudesPendientes from '../grupos/SolicitudesPendientes.tsx';
+import MinervaMetricsAssistant from '../estadisticas/MinervaMetricsAssistant';
 
 function toDateValue(value?: string | null): number {
   if (!value) return 0;
@@ -861,6 +862,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
         puedeEditar={PuedeManejar}
         onClose={() => setCurriculoModalAbierto(false)}
       />
+      <MinervaMetricsAssistant scope="GRUPO" entityId={code} />
     </>
   );
 }

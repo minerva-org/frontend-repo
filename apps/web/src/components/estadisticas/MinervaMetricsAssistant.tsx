@@ -22,6 +22,11 @@ const suggestedPrompts: Record<MetricsAssistantScope, string[]> = {
     '¿Qué patrones aparecen entre aciertos, aprobación y foco?',
     'Diseña una planeación de reforzamiento basada en estas métricas.',
   ],
+  DOCENTE: [
+    'Resume el desempeño de mis grupos.',
+    '¿Qué grupo necesita una intervención didáctica prioritaria?',
+    'Diseña una planeación de reforzamiento para los próximos temas.',
+  ],
   PLANTEL: [
     'Resume los indicadores más relevantes de este plantel.',
     '¿Qué riesgos o prioridades sugieren los datos disponibles?',

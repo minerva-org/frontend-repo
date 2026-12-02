@@ -2,6 +2,7 @@ import TarjetaEstadistica from '../TarjetaEstadistica';
 import GraficaAprobacionMaterias from '../GraficaAprobacionMaterias';
 import ListaFocoMaterias from '../ListaFocoMateria';
 import TablaGruposIntegridad from '../TablaGruposIntegridad';
+import MinervaMetricsAssistant from '../MinervaMetricsAssistant';
 import type { DatosVistaMetricas } from '../../../types/EstadisticasTypes';
 
 type VistaCoordinadorProps = DatosVistaMetricas & { esDocente?: boolean };
@@ -76,6 +77,9 @@ export default function VistaCoordinador({
           <TablaGruposIntegridad grupos={resumenGrupos} />
         </article>
       </section>
+      {esDocente && (
+        <MinervaMetricsAssistant scope="DOCENTE" />
+      )}
     </>
   );
 }
