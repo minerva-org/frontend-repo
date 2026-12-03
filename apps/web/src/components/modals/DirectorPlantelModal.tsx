@@ -345,16 +345,14 @@ export default function DirectorPlantelModal({
 
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn bg-secondary text-white"
                 disabled={loading || isValidating || planteles.length === 0}
               >
                 {isValidating
                   ? 'Validando...'
                   : loading
                     ? 'Guardando...'
-                    : editingId
-                      ? 'Guardar cambios'
-                      : 'Registrar director'}
+                    : 'Guardar'} 
               </button>
             </footer>
           </form>

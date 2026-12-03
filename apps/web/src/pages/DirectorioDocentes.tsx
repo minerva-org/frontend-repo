@@ -544,10 +544,8 @@ useEffect(() => {
         </article>
 
         <article className="modal-body py-4">
-          <p className="mb-0">
-            El docente <strong>{confirmDeactivate.nombre}</strong> de estar disponible para asignaciones,
-            pero conservará su historial.
-          </p>
+          <p className="mb-2">¿Deseas desactivar al docente <strong>{confirmDeactivate.nombre}</strong>? </p>
+          <p className="mb-0">No se elimina su historial, solo deja de estar disponible.</p>
         </article>
 
         <article className="modal-footer border-0 pt-0">
