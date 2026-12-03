@@ -637,7 +637,7 @@ export default function CatalogoAlumnos() {
 
                 <section className="modal-body py-4">
                   <p className="mb-0">
-                    ¿Desea dar de baja al alumno <strong>{confirmDeactivate.nombre}</strong>? no podrá asignarlo a mas grupos
+                    ¿Desea desactivar al alumno <strong>{confirmDeactivate.nombre}</strong>? no podrá asignarlo a mas grupos
                   </p>
                 </section>
 
@@ -708,7 +708,7 @@ export default function CatalogoAlumnos() {
 
                 <section className="modal-body py-4">
                   <p className="mb-0">
-                    ¿Desea dar de alta al alumno <strong>{confirmActivate.nombre}</strong>?  Podrá volver a ser asignado a grupos.
+                    ¿Desea reactivar al alumno <strong>{confirmActivate.nombre}</strong>?  Podrá volver a ser asignado a grupos.
                   </p>
                 </section>
 

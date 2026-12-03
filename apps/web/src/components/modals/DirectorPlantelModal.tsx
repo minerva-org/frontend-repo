@@ -1,6 +1,6 @@
 
 import { createPortal } from 'react-dom';
-import  {type SubmitEvent } from 'react';
+import  {useState, type SubmitEvent } from 'react';
 import { useSepomex } from '../../hooks/useSepomex';
 import type{ DirectorFormState, PlantelItem} from '../../types/DirectorPlantelTypes.ts'
 
@@ -40,6 +40,9 @@ export default function DirectorPlantelModal({
     limpiarCP,
   } = useSepomex();
 
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  
   const handleConsultarCP = async() => {
     const resultados = await consultarCP(form.codigoPostal ?? '');
     if(!resultados){
@@ -284,22 +287,38 @@ export default function DirectorPlantelModal({
                 </article>
 
                 {!editingId && (
-                  <article className="col-12 mt-6">
-                    <label className="form-label fw-semibold">Contraseña temporal</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      name="password"
-                      autoComplete="new-password"
-                      value={form.password}
-                      minLength={8}
-                      required
-                      disabled={loading}
-                      onChange={(e) => onChange({ ...form, password: e.target.value })}
-                    />
-                    <small className="text-muted">
-                      Mínimo 8 caracteres, incluyendo mayúsculas, minúsculas, números y símbolos.
-                    </small>
+                   <article className="col-12 col-md-6">
+                    <label className="form-label fw-semibold">
+                      Contraseña temporal
+                    </label>
+                    <article className="input-group">
+                      <input
+                        id="password"
+                        className="form-control "
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Ingrese una contraseña"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                      <button
+                      type="button"
+                      className="btn bg-secondary border-0"
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-pressed={showPassword}
+                      title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'} text-white`} 
+                        aria-hidden="true"
+                      />
+                      </button>
+                    </article>
+                    <article className="form-text">
+                      Debe contener al menos 8 caracteres, mayúsculas,
+                      minúsculas, números y caracteres especiales.
+                    </article>
                   </article>
                 )}
 
@@ -326,16 +345,14 @@ export default function DirectorPlantelModal({
 
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn bg-secondary text-white"
                 disabled={loading || isValidating || planteles.length === 0}
               >
                 {isValidating
                   ? 'Validando...'
                   : loading
                     ? 'Guardando...'
-                    : editingId
-                      ? 'Guardar cambios'
-                      : 'Registrar director'}
+                    : 'Guardar'} 
               </button>
             </footer>
           </form>

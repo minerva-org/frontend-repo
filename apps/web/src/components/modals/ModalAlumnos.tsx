@@ -1,4 +1,4 @@
-import type { SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import type { PersonaRecord } from '../../types/PersonaTypes';
 import type { PlantelItem } from '../../types/PlantelTypes';
 import type { AlumnoFormState } from '../../types/AlumnoTypes';
@@ -38,6 +38,9 @@ export function ModalAlumnos({
     consultarCP,
     limpiarCP,
   } = useSepomex();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   const handleConsultarCP = async() => {
     const resultados = await consultarCP(form.codigoPostal ?? '');
@@ -365,25 +368,34 @@ export function ModalAlumnos({
                 </article>
 
                 {!alumno && (
-                  <article className="col-12">
+                  <article className="col-12 col-md-6">
                     <label className="form-label fw-semibold">
                       Contraseña temporal
                     </label>
-                    <input
-                      type="password"
-                      name="password"
-                      className="form-control"
-                      value={form.password ?? ''}
-                      onChange={(e) =>
-                        onChange({
-                          ...form,
-                          password: e.target.value,
-                        })
-                      }
-                      autoComplete="new-password"
-                      minLength={8}
-                      required
-                    />
+                    <article className="input-group">
+                      <input
+                        id="password"
+                        className="form-control "
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Ingrese una contraseña"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                      <button
+                      type="button"
+                      className="btn bg-secondary border-0"
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-pressed={showPassword}
+                      title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'} text-white`} 
+                        aria-hidden="true"
+                      />
+                      </button>
+                    </article>
                     <article className="form-text">
                       Debe contener al menos 8 caracteres, mayúsculas,
                       minúsculas, números y caracteres especiales.
