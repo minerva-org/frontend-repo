@@ -132,13 +132,13 @@ export default function QuizNuevo() {
         quizPolling.status.error
         || 'No se pudieron generar las preguntas.',
       );
-      void quizPolling.cancel();
+      quizPolling.reset();
     }
     if (quizPolling.status?.estado !== 'COMPLETADA') return;
     const resultado = quizPolling.status.resultado;
     if (!resultado?.questions?.length) {
       setError('El servicio de IA no devolvió preguntas válidas.');
-      void quizPolling.cancel();
+            quizPolling.reset();
       return;
     }
 
@@ -149,7 +149,7 @@ export default function QuizNuevo() {
     );
     if (preguntasIncompletas) {
       setError('El modelo devolvió una pregunta incompleta.');
-      void quizPolling.cancel();
+            quizPolling.reset();
       return;
     }
 
@@ -179,7 +179,7 @@ export default function QuizNuevo() {
       setError(
         `No se pudo asociar la pregunta generada al subtema "${noAsociada.question.conceptName || noAsociada.question.conceptId}".`,
       );
-      void quizPolling.cancel();
+      quizPolling.reset();
       return;
     }
 
@@ -198,7 +198,7 @@ export default function QuizNuevo() {
       };
     });
     setPreguntas(generated);
-    void quizPolling.cancel();
+    quizPolling.reset();
   }, [quizPolling.status]);
 
   useEffect(() => {
