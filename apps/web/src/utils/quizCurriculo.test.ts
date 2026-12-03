@@ -1,6 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import type { CurriculoGrupoCatalogo } from '../types/QuizTypes';
-import { mapearCurriculoQuiz } from './quizCurriculo';
+import { conceptosConContenido, mapearCurriculoQuiz } from './quizCurriculo';
+
+describe('conceptosConContenido', () => {
+  const concepto = (id: string, activo: boolean, contenidos: Array<{ id: string; descripcion: string }>) => ({
+    id,
+    nombre: id,
+    idTemaGrupo: 'TG-1',
+    activo,
+    contenidos,
+  });
+  const curriculoCon = (conceptos: ReturnType<typeof concepto>[], temaActivo = true): CurriculoGrupoCatalogo => ({
+    idGrupo: 'GRP-1',
+    unidades: [{
+      id: 'UG-1',
+      nombre: 'Unidad',
+      activo: true,
+      temas: [{ id: 'TG-1', nombre: 'Tema', idUnidadGrupo: 'UG-1', activo: temaActivo, conceptos }],
+    }],
+    fuentes: [],
+  });
+
+  // Input: un concepto con contenido, uno vacío y uno inactivo con contenido.
+  // Resultado esperado: solo cuenta el activo con contenido (habilita el botón).
+  it('cuenta solo conceptos activos con contenido', () => {
+    const result = conceptosConContenido(curriculoCon([
+      concepto('C1', true, [{ id: 'K1', descripcion: 'Definición' }]),
+      concepto('C2', true, []),
+      concepto('C3', false, [{ id: 'K2', descripcion: 'Otro' }]),
+    ]));
+
+    expect(result.map((item) => item.id)).toEqual(['C1']);
+  });
+
+  // Input: ningún concepto tiene contenido, o su tema está inactivo.
+  // Resultado esperado: lista vacía (deshabilita caja de texto y botón).
+  it('queda vacío cuando no hay contenido utilizable', () => {
+    expect(conceptosConContenido(curriculoCon([concepto('C1', true, [])]))).toEqual([]);
+    expect(conceptosConContenido(curriculoCon(
+      [concepto('C1', true, [{ id: 'K1', descripcion: 'x' }])], false,
+    ))).toEqual([]);
+  });
+});
 
 describe('mapearCurriculoQuiz', () => {
   // Input: currículo válido con unidad, tema y concepto activos.

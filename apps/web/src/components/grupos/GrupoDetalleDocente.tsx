@@ -660,7 +660,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
                 onClick={() => setCurriculoModalAbierto(true)}
               >
                 <i className="bi bi-diagram-3" />
-                Árbol curricular
+                Estructura de la materia
               </button>
             </nav>
         </article>
