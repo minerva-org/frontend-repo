@@ -4,11 +4,14 @@ import { useEffect, useState } from 'react';
 import {
   obtenerPeriodos,
   crearPeriodo,
+  obtenerPeriodoActual,
+  desactivarPeriodo,
 } from '../services/periodoService';
 
 import type {
   Periodo,
   PeriodoRequest,
+  PeriodoActual,
 } from '../types/PeriodoTypes';
 
 const formularioInicial: PeriodoRequest = {
@@ -18,46 +21,113 @@ const formularioInicial: PeriodoRequest = {
   fechaFin: '',
 };
 
+function obtenerFechaLocal(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Mazatlan',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function formatearFecha(fecha: string | null): string {
+  if (!fecha) return 'No registrada';
+
+  return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-MX', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
+  if (!periodo.fechaInicio || !periodo.fechaFin) {
+    return {
+      texto: 'Fechas pendientes',
+      clase: 'text-bg-secondary',
+    };
+  }
+
+  if (hoy < periodo.fechaInicio) {
+    return {
+      texto: 'Próximo',
+      clase: 'text-bg-warning',
+    };
+  }
+
+  if (hoy > periodo.fechaFin) {
+    return {
+      texto: 'Finalizado',
+      clase: 'text-bg-success ',
+    };
+  }
+
+  return {
+    texto: 'En curso',
+    clase: 'text-bg-success',
+  };
+}
+
+function obtenerMensajeError(error: unknown, mensajeDefault: string) {
+  const respuesta = error as {
+    response?: {
+      data?: {
+        mensaje?: string;
+        message?: string;
+        error?: string;
+      };
+    };
+  };
+
+  return (
+    respuesta.response?.data?.mensaje ||
+    respuesta.response?.data?.message ||
+    respuesta.response?.data?.error ||
+    mensajeDefault
+  );
+}
+
 export default function Periodos() {
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
+  const [configuracionPeriodo, setConfiguracionPeriodo] = useState<PeriodoActual | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-
+  const [mensajeOperacion, setMensajeOperacion] = useState('');
   const [mostrarModal, setMostrarModal] = useState(false);
-  const [formulario, setFormulario] =
-    useState<PeriodoRequest>(formularioInicial);
+  const [formulario, setFormulario] = useState<PeriodoRequest>(formularioInicial);
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState('');
 
+  const [procesando, setProcesando] = useState(false);
+
+  const hoy = obtenerFechaLocal();
   const año = formulario.curso;
-  const limitesFechas = formulario.descripcion === 'ENE-JUN' ?
-    { inicio: `${año}-01-01`, fin: `${año}-06-30` } :
-    { inicio: `${año}-08-01`, fin: `${año}-12-31` };
+
+  const limitesFechas = formulario.descripcion === 'ENE-JUN'
+    ? { inicio: `${año}-01-01`, fin: `${año}-06-30` }
+    : { inicio: `${año}-08-01`, fin: `${año}-12-31` };
 
   useEffect(() => {
-    cargarPeriodos();
+    cargarDatos();
   }, []);
 
-  async function cargarPeriodos() {
+  async function cargarDatos() {
     try {
       setCargando(true);
       setError('');
 
-      const datos = await obtenerPeriodos();
-      setPeriodos(datos);
+      const [datosPeriodos, configuracion] = await Promise.all([
+        obtenerPeriodos(),
+        obtenerPeriodoActual(),
+      ]);
+
+      setPeriodos(datosPeriodos);
+      setConfiguracionPeriodo(configuracion);
     } catch {
-      setError('No fue posible cargar los periodos académicos.');
+      setError('No fue posible cargar la información de los periodos académicos.');
     } finally {
       setCargando(false);
     }
-  }
-
-  function formatearFecha(fecha: string) {
-    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-MX', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
   }
 
   function actualizarFormulario(
@@ -89,32 +159,59 @@ export default function Periodos() {
 
       setPeriodos((actuales) => [...actuales, nuevoPeriodo]);
 
-      cerrarModal();
+      setMostrarModal(false);
+      setFormulario(formularioInicial);
+      setErrorFormulario('');
     } catch (error: unknown) {
-      const respuesta = error as {
-        response?: {
-          data?: {
-            message?: string;
-            error?: string;
-          };
-        };
-      };
-
       setErrorFormulario(
-        respuesta.response?.data?.message ||
-        respuesta.response?.data?.error ||
-        'No fue posible registrar el periodo académico. Verifica los datos.',
+        obtenerMensajeError(
+          error,
+          'No fue posible registrar el periodo académico. Verifica los datos.',
+        ),
       );
     } finally {
       setGuardando(false);
     }
   }
 
+  async function manejarDesactivacion() {
+    try {
+      setProcesando(true);
+      setMensajeOperacion('');
+
+      const configuracion = await desactivarPeriodo();
+
+      setConfiguracionPeriodo(configuracion);
+
+      setMensajeOperacion('El periodo académico se desactivó correctamente.');
+    } catch (error: unknown) {
+      setMensajeOperacion(
+        obtenerMensajeError(error, 'No fue posible desactivar el periodo.'),
+      );
+    } finally {
+      setProcesando(false);
+    }
+  }
+
+  const periodoActual = periodos.find(
+    (periodo) => periodo.id === configuracionPeriodo?.valor,
+  );
+
+
+
+  const puedeDesactivar = Boolean(
+    periodoActual?.fechaFin &&
+    hoy >= periodoActual.fechaFin,
+  );
+
   return (
     <main className="container-fluid py-4">
-      <article className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <header className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <article>
           <h2 className="fw-bold mb-1">Periodos Académicos</h2>
+          <p className="text-secondary mb-0">
+            Administra los periodos escolares de la institución.
+          </p>
         </article>
 
         <button
@@ -125,8 +222,96 @@ export default function Periodos() {
           <i className="bi bi-plus-lg me-2"></i>
           Crear Periodo Académico
         </button>
-      </article>
+      </header>
 
+      {mensajeOperacion && (
+        <article
+          className={`alert ${
+            mensajeOperacion.includes('correctamente')
+              ? 'alert-success'
+              : 'alert-warning'
+          } alert-dismissible fade show`}
+          role="alert"
+        >
+          {mensajeOperacion}
+          <button
+            type="button"
+            className="btn-close"
+            aria-label="Cerrar"
+            onClick={() => setMensajeOperacion('')}
+          ></button>
+        </article>
+      )}
+
+      <section className="card bg-white border border-2 shadow-sm mb-4">
+        <article className="card-body p-4">
+          <article className="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <article>
+              <article className="d-flex align-items-center gap-2 mb-3 pb-3 border-bottom">
+                <i className="bi bi-calendar-check fs-4 text-primary"></i>
+                <h5 className="fw-bold mb-0">Periodo Actual</h5>
+              </article>
+
+              {cargando ? (
+                <span className="text-secondary">Consultando periodo...</span>
+              ) : periodoActual ? (
+                <>
+                  <h3 className="fw-bold mb-1">
+                    {periodoActual.descripcion}{' '}
+                    {periodoActual.curso}
+                  </h3>
+
+                  <p className="text-secondary mb-2">
+                    {formatearFecha(periodoActual.fechaInicio)}
+                    {' — '}
+                    {formatearFecha(periodoActual.fechaFin)}
+                  </p>
+
+                  <span
+                    className={`badge ${
+                      obtenerEstadoPeriodo(periodoActual, hoy).clase
+                    }`}
+                  >
+                    {obtenerEstadoPeriodo(periodoActual, hoy).texto}
+                  </span>
+
+                  {periodoActual.fechaInicio &&
+                    hoy < periodoActual.fechaInicio && (
+                      <span className="badge text-bg-warning ms-2">
+                        Configurado anticipadamente
+                      </span>
+                    )}
+                </>
+              ) : (
+                <>
+                  <h5 className="fw-semibold mb-1">Sin periodo activo</h5>
+                  <p className="text-secondary mb-0">
+                    No hay un periodo escolar seleccionado actualmente.
+                  </p>
+                </>
+              )}
+            </article>
+
+            {!cargando && periodoActual && puedeDesactivar && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                onClick={manejarDesactivacion}
+                disabled={procesando}
+              >
+                {procesando ? (<span className="spinner-border spinner-border-sm me-2"></span>)
+                : (<i className="bi bi-power me-2"></i>
+                )}
+                Desactivar periodo
+              </button>
+            )}
+          </article>
+
+          
+        </article>
+      </section>
+
+      {/* Listado */}
       <section className="card border-0 shadow-sm">
         <article className="card-body">
           {cargando ? (
@@ -141,7 +326,7 @@ export default function Periodos() {
               <button
                 type="button"
                 className="btn btn-sm btn-outline-danger ms-3"
-                onClick={cargarPeriodos}
+                onClick={cargarDatos}
               >
                 Reintentar
               </button>
@@ -165,20 +350,43 @@ export default function Periodos() {
                     <th>Curso</th>
                     <th>Fecha de inicio</th>
                     <th>Fecha de finalización</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {periodos.map((periodo) => (
-                    <tr key={periodo.id}>
-                      <td className="fw-semibold">
-                        {periodo.descripcion}
-                      </td>
-                      <td>{periodo.curso}</td>
-                      <td>{formatearFecha(periodo.fechaInicio)}</td>
-                      <td>{formatearFecha(periodo.fechaFin)}</td>
-                    </tr>
-                  ))}
+                  {periodos.map((periodo) => {
+                    const estado = obtenerEstadoPeriodo(periodo, hoy);
+                    const esPeriodoActual = configuracionPeriodo?.valor === periodo.id;
+
+
+                    return (
+                      <tr key={periodo.id}>
+                        <td className="fw-semibold">
+                          {periodo.descripcion}
+                          {esPeriodoActual && (
+                            <span className="badge bg-success ms-2">
+                              Activo
+                            </span>
+                          )}
+                        </td>
+
+                        <td>{periodo.curso}</td>
+
+                        <td>{formatearFecha(periodo.fechaInicio)}</td>
+
+                        <td>{formatearFecha(periodo.fechaFin)}</td>
+
+                        <td>
+                          <span className={`badge ${estado.clase}`}>
+                            {estado.texto}
+                          </span>
+                        </td>
+
+                      
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </article>
@@ -192,6 +400,7 @@ export default function Periodos() {
         )}
       </section>
 
+      {/* Modal de creación */}
       {mostrarModal && (
         <>
           <article
@@ -207,6 +416,7 @@ export default function Periodos() {
                   <h5 className="modal-title fw-bold" id="tituloModal">
                     Crear Periodo Académico
                   </h5>
+
                   <button
                     type="button"
                     className="btn-close"
@@ -228,6 +438,7 @@ export default function Periodos() {
                       <label className="form-label fw-semibold">
                         Semestre
                       </label>
+
                       <select
                         className="form-select"
                         value={formulario.descripcion}
@@ -250,6 +461,7 @@ export default function Periodos() {
                       <label className="form-label fw-semibold">
                         Curso escolar
                       </label>
+
                       <input
                         type="number"
                         className="form-control"
@@ -272,6 +484,7 @@ export default function Periodos() {
                       <label className="form-label fw-semibold">
                         Fecha de inicio
                       </label>
+
                       <input
                         type="date"
                         className="form-control"
@@ -293,6 +506,7 @@ export default function Periodos() {
                       <label className="form-label fw-semibold">
                         Fecha de finalización
                       </label>
+
                       <input
                         type="date"
                         className="form-control"
@@ -302,7 +516,6 @@ export default function Periodos() {
                         onChange={(e) =>
                           actualizarFormulario('fechaFin', e.target.value)
                         }
-
                         required
                       />
                     </article>

@@ -13,3 +13,10 @@ export interface PeriodoRequest{
     fechaInicio: string;
     fechaFin: string;
 }
+
+export interface PeriodoActual{
+    id: string;
+    valor: string;
+    descripcion: string;
+    fechaModificacion: string;
+}
