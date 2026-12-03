@@ -49,3 +49,25 @@ export function mapearCurriculoQuiz(curriculo: CurriculoGrupoCatalogo): {
 
   return { unidades, temas, conceptos };
 }
+
+/** Conceptos activos que tienen contenido; solo con ellos se pueden generar preguntas. */
+export function conceptosConContenido(curriculo: CurriculoGrupoCatalogo) {
+  return (curriculo.unidades ?? [])
+    .filter((unidad) => unidad.activo !== false)
+    .flatMap((unidad) =>
+      (unidad.temas ?? [])
+        .filter((tema) => tema.activo !== false)
+        .flatMap((tema) =>
+          (tema.conceptos ?? [])
+            .filter((concepto) =>
+              concepto.activo !== false
+              && (concepto.contenidos ?? []).length > 0,
+            )
+            .map((concepto) => ({
+              id: concepto.id,
+              nombre: concepto.nombre,
+              contenido: concepto.contenidos ?? [],
+            })),
+        ),
+    );
+}

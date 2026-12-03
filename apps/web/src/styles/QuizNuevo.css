@@ -136,8 +136,13 @@
 }
 .qn-input:disabled {
   color: var(--qn-texto-suave);
-  background: color-mix(in srgb, var(--ar-neblina) 15%, white);
+  background: color-mix(in srgb, var(--ar-neblina) 40%, white);
   cursor: not-allowed;
+}
+
+.qn-ai-button:disabled{
+  cursor: not-allowed;
+  opacity: 50%;
 }
 .qn-input:focus-visible {
   outline: 2px solid var(--seige-acento);
@@ -221,7 +226,7 @@
   background: color-mix(in srgb, var(--seige-acento) 5%, white);
 }
 
-.qn-ai-prompt {
+.qn-ai-prompt:disabled {
   resize: vertical;
   min-height: 74px;
   font-family: inherit;
@@ -230,12 +235,13 @@
 .qn-ai-button {
   min-height: 42px;
   white-space: nowrap;
+
 }
 
 .qn-ai-legend {
   grid-column: 1 / -1;
   color: var(--qn-texto-suave);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .qn-pregunta {
