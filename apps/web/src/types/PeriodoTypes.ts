@@ -20,3 +20,8 @@ export interface PeriodoActual{
     descripcion: string;
     fechaModificacion: string;
 }
+
+export interface PeriodoFechas{
+    fechaInicio: string;
+    fechaFin: string;
+}

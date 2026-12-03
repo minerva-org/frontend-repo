@@ -1,11 +1,13 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Toast, {type ToastData } from '../components/common/Toast.tsx';
 
 import {
   obtenerPeriodos,
   crearPeriodo,
   obtenerPeriodoActual,
   desactivarPeriodo,
+  actualizarPeriodo,
 } from '../services/periodoService';
 
 import type {
@@ -92,11 +94,20 @@ export default function Periodos() {
   const [configuracionPeriodo, setConfiguracionPeriodo] = useState<PeriodoActual | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const [mensajeOperacion, setMensajeOperacion] = useState('');
   const [mostrarModal, setMostrarModal] = useState(false);
   const [formulario, setFormulario] = useState<PeriodoRequest>(formularioInicial);
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState('');
+
+  const [mostrarModalEdicion, setMostrarModalEdicion] = useState(false);
+  const[periodoEditando, setPeriodoEditando] = useState<Periodo | null>(null);
+
+  const [fechaEdicion,setFechaEdicion] = useState({fechaInicio: '', fechaFin: '', });
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const [errorEdicion, setErrorEdicion] = useState('');
+
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const cerrarToast = useCallback(() => { setToast(null);}, []);
 
   const [procesando, setProcesando] = useState(false);
 
@@ -106,6 +117,18 @@ export default function Periodos() {
   const limitesFechas = formulario.descripcion === 'ENE-JUN'
     ? { inicio: `${año}-01-01`, fin: `${año}-06-30` }
     : { inicio: `${año}-08-01`, fin: `${año}-12-31` };
+
+  const limitesEdicion = periodoEditando
+  ? periodoEditando.descripcion === 'ENE-JUN'
+    ? {
+        inicio: `${periodoEditando.curso}-01-01`,
+        fin: `${periodoEditando.curso}-06-30`,
+      }
+    : {
+        inicio: `${periodoEditando.curso}-08-01`,
+        fin: `${periodoEditando.curso}-12-31`,
+      }
+  : null;
 
   useEffect(() => {
     cargarDatos();
@@ -162,6 +185,10 @@ export default function Periodos() {
       setMostrarModal(false);
       setFormulario(formularioInicial);
       setErrorFormulario('');
+      setToast({
+        mensaje: 'El periodo se creó correctamente.',
+        tipo: 'exito',
+      });
     } catch (error: unknown) {
       setErrorFormulario(
         obtenerMensajeError(
@@ -174,20 +201,98 @@ export default function Periodos() {
     }
   }
 
+  function abrirModalEdicion(periodo: Periodo) {
+  setPeriodoEditando(periodo);
+
+  setFechaEdicion({
+    fechaInicio: periodo.fechaInicio || '',
+    fechaFin: periodo.fechaFin || '',
+  });
+
+  setErrorEdicion('');
+  setMostrarModalEdicion(true);
+}
+
+function cerrarModalEdicion() {
+  if (guardandoEdicion) return;
+
+  setMostrarModalEdicion(false);
+  setPeriodoEditando(null);
+  setFechaEdicion({
+    fechaInicio: '',
+    fechaFin: '',
+  });
+  setErrorEdicion('');
+}
+
+async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  if (!periodoEditando) return;
+
+  if (fechaEdicion.fechaInicio >= fechaEdicion.fechaFin) {
+    setErrorEdicion(
+      'La fecha de finalización debe ser posterior a la fecha de inicio.',
+    );
+    return;
+  }
+
+  try {
+    setGuardandoEdicion(true);
+    setErrorEdicion('');
+
+    const periodoActualizado = await actualizarPeriodo(
+      periodoEditando.id,
+      fechaEdicion,
+    );
+
+    setPeriodos((actuales) =>
+      actuales.map((periodo) =>
+        periodo.id === periodoActualizado.id
+          ? periodoActualizado
+          : periodo,
+      ),
+    );
+
+    setMostrarModalEdicion(false);
+    setPeriodoEditando(null);
+    setFechaEdicion({
+      fechaInicio: '',
+      fechaFin: '',
+    });
+    setToast({
+      mensaje: 'Las fechas del periodo se actualizaron correctamente.',
+      tipo: 'exito',
+    });
+  } catch (error: unknown) {
+    setErrorEdicion(
+      obtenerMensajeError(
+        error,
+        'No fue posible actualizar las fechas del periodo.',
+      ),
+    );
+  } finally {
+    setGuardandoEdicion(false);
+  }
+}
+
   async function manejarDesactivacion() {
     try {
       setProcesando(true);
-      setMensajeOperacion('');
 
       const configuracion = await desactivarPeriodo();
 
       setConfiguracionPeriodo(configuracion);
 
-      setMensajeOperacion('El periodo académico se desactivó correctamente.');
+      setToast({
+        mensaje: 'El periodo académico se desactivó correctamente.',
+        tipo: 'exito',
+      });
     } catch (error: unknown) {
-      setMensajeOperacion(
-        obtenerMensajeError(error, 'No fue posible desactivar el periodo.'),
-      );
+      setToast({
+        mensaje: obtenerMensajeError(error, 'No fue posible desactivar el periodo.'),
+        tipo: 'error',
+      });
     } finally {
       setProcesando(false);
     }
@@ -224,24 +329,7 @@ export default function Periodos() {
         </button>
       </header>
 
-      {mensajeOperacion && (
-        <article
-          className={`alert ${
-            mensajeOperacion.includes('correctamente')
-              ? 'alert-success'
-              : 'alert-warning'
-          } alert-dismissible fade show`}
-          role="alert"
-        >
-          {mensajeOperacion}
-          <button
-            type="button"
-            className="btn-close"
-            aria-label="Cerrar"
-            onClick={() => setMensajeOperacion('')}
-          ></button>
-        </article>
-      )}
+      <Toast toast={toast} onCerrar={cerrarToast} />
 
       <section className="card bg-white border border-2 shadow-sm mb-4">
         <article className="card-body p-4">
@@ -351,6 +439,7 @@ export default function Periodos() {
                     <th>Fecha de inicio</th>
                     <th>Fecha de finalización</th>
                     <th>Estado</th>
+                    <th></th>
                   </tr>
                 </thead>
 
@@ -381,6 +470,19 @@ export default function Periodos() {
                           <span className={`badge ${estado.clase}`}>
                             {estado.texto}
                           </span>
+                        </td>
+                        <td className="text-center">
+                          {periodo.fechaInicio && hoy < periodo.fechaInicio && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              title="Editar fechas"
+                              aria-label={`Editar fechas de ${periodo.descripcion} ${periodo.curso}`}
+                              onClick={() => abrirModalEdicion(periodo)}
+                            >
+                              <i className="bi bi-pencil"></i>
+                            </button>
+                          )}
                         </td>
 
                       
@@ -560,6 +662,148 @@ export default function Periodos() {
           ></article>
         </>
       )}
+
+      {/* Modal de edición de fechas */}
+      {mostrarModalEdicion && periodoEditando && limitesEdicion && (
+        <>
+          <article
+            className="modal fade show d-block"
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tituloModalEdicion"
+          >
+            <article className="modal-dialog modal-dialog-centered">
+              <article className="modal-content border-0 shadow">
+                <article className="modal-header">
+                  <h5 className="modal-title fw-bold" id="tituloModalEdicion">
+                    Editar fechas del periodo
+                  </h5>
+
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label="Cerrar"
+                    onClick={cerrarModalEdicion}
+                    disabled={guardandoEdicion}
+                  ></button>
+                </article>
+
+                <form onSubmit={guardarEdicion}>
+                  <article className="modal-body">
+                    <article className="mb-3">
+                      <label className="form-label fw-semibold">
+                        Periodo académico
+                      </label>
+
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={`${periodoEditando.descripcion} ${periodoEditando.curso}`}
+                        disabled
+                      />
+                    </article>
+
+                    {errorEdicion && (
+                      <article className="alert alert-danger" role="alert">
+                        {errorEdicion}
+                      </article>
+                    )}
+
+                    <article className="mb-3">
+                      <label className="form-label fw-semibold">
+                        Fecha de inicio
+                      </label>
+
+                      <input
+                        type="date"
+                        className="form-control"
+                        value={fechaEdicion.fechaInicio}
+                        min={limitesEdicion.inicio > hoy
+                          ? limitesEdicion.inicio
+                          : hoy}
+                        max={limitesEdicion.fin}
+                        onChange={(e) =>
+                          setFechaEdicion((actual) => ({
+                            ...actual,
+                            fechaInicio: e.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </article>
+
+                    <article className="mb-3">
+                      <label className="form-label fw-semibold">
+                        Fecha de finalización
+                      </label>
+
+                      <input
+                        type="date"
+                        className="form-control"
+                        value={fechaEdicion.fechaFin}
+                        min={
+                          fechaEdicion.fechaInicio > hoy
+                            ? fechaEdicion.fechaInicio
+                            : hoy
+                        }
+                        max={limitesEdicion.fin}
+                        onChange={(e) =>
+                          setFechaEdicion((actual) => ({
+                            ...actual,
+                            fechaFin: e.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </article>
+
+                    <p className="text-secondary small mb-0">
+                      Solo puedes modificar las fechas mientras el periodo
+                      todavía no haya comenzado.
+                    </p>
+                  </article>
+
+                  <article className="modal-footer">
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={cerrarModalEdicion}
+                      disabled={guardandoEdicion}
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={guardandoEdicion}
+                    >
+                      {guardandoEdicion ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm me-2"></span>
+                          Guardando...
+                        </>
+                      ) : (
+                        <>
+                          <i className="bi bi-check-lg me-2"></i>
+                          Guardar cambios
+                        </>
+                      )}
+                    </button>
+                  </article>
+                </form>
+              </article>
+            </article>
+          </article>
+
+          <article
+            className="modal-backdrop fade show"
+            onClick={cerrarModalEdicion}
+          ></article>
+        </>
+      )}
+
     </main>
   );
 }

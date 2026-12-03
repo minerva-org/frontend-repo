@@ -1,4 +1,4 @@
-import type{ Periodo, PeriodoActual, PeriodoRequest } from '../types/PeriodoTypes.ts';
+import type{ Periodo, PeriodoActual, PeriodoFechas, PeriodoRequest } from '../types/PeriodoTypes.ts';
 import { apiClient } from './ApiClient.ts';
 
 export async function obtenerPeriodos(): Promise<Periodo[]> {
@@ -23,5 +23,10 @@ export async function activarPeriodo(id:string): Promise<PeriodoActual> {
 
 export async function desactivarPeriodo(): Promise<PeriodoActual> {
     const response = await apiClient.patch<PeriodoActual>(`/api/config/desactivar-periodo`,);
+    return response.data;
+}
+
+export async function actualizarPeriodo(id: string, fechas: PeriodoFechas): Promise<Periodo> {
+    const response = await apiClient.put<Periodo>(`/api/periodo/${id}/fechas`, fechas);
     return response.data;
 }
