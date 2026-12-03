@@ -192,10 +192,10 @@ export function invalidCurriculoAssociationMessage(
   target: NodoCurricular,
 ): string {
   if (dragged.tipo === 'concepto') {
-    return 'Un concepto solo puede asociarse a un tema. No puede colocarse directamente bajo una unidad o la materia.';
+    return 'Un subtema solo puede asociarse a un tema. No puede colocarse directamente bajo una unidad o la materia.';
   }
   if (dragged.tipo === 'tema') {
-    return 'Un tema solo puede asociarse a una unidad. No puede colocarse directamente bajo materia o concepto.';
+    return 'Un tema solo puede asociarse a una unidad. No puede colocarse directamente bajo materia o subtema.';
   }
   if (dragged.tipo === 'unidad') {
     return 'Una unidad solo puede asociarse a la materia.';

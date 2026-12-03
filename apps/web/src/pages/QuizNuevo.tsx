@@ -177,7 +177,7 @@ export default function QuizNuevo() {
     );
     if (noAsociada) {
       setError(
-        `No se pudo asociar la pregunta generada al concepto "${noAsociada.question.conceptName || noAsociada.question.conceptId}".`,
+        `No se pudo asociar la pregunta generada al subtema "${noAsociada.question.conceptName || noAsociada.question.conceptId}".`,
       );
       void quizPolling.cancel();
       return;
@@ -353,7 +353,7 @@ export default function QuizNuevo() {
 
     if (conceptosConContenido(quizCurriculo).length === 0) {
       setError(
-        'No hay conceptos con contenido relacionado. Agrega contenido a conceptos del currículo antes de generar preguntas.',
+        'No hay subtemas con contenido relacionado. Agrega contenido a subtemas del currículo antes de generar preguntas.',
       );
       return;
     }
@@ -522,7 +522,7 @@ export default function QuizNuevo() {
       if (!pregunta.unidadId || !pregunta.temaId) {
         return `Selecciona unidad y tema en la pregunta ${i + 1}.`;
       }
-      if (!pregunta.conceptoId) return `Selecciona el concepto de la pregunta ${i + 1}.`;
+      if (!pregunta.conceptoId) return `Selecciona el subtema de la pregunta ${i + 1}.`;
       if (!pregunta.enunciado.trim()) return `La pregunta ${i + 1} no tiene enunciado.`;
       if (pregunta.opciones.some((opcion) => !opcion.texto.trim())) {
         return `Todas las opciones de la pregunta ${i + 1} deben tener texto.`;
@@ -798,8 +798,8 @@ export default function QuizNuevo() {
             </button>
             <small className="qn-ai-legend">
               {hayConceptosConContenido
-                ? 'Solo se generarán preguntas para conceptos que tengan contenido relacionado.'
-                : 'Ningún concepto de este grupo tiene contenido todavía. Agrega contenido a los conceptos del currículo para poder generar preguntas.'}
+                ? 'Solo se generarán preguntas para subtemas que tengan contenido relacionado.'
+                : 'Ningún subtemas de este grupo tiene contenido todavía. Agrega contenido a los subtemas del currículo para poder generar preguntas.'}
             </small>
           </article>
 
@@ -843,9 +843,9 @@ export default function QuizNuevo() {
                 </label>
 
                 <label className="qn-field">
-                  <span className="qn-field-label">Concepto relacionado</span>
+                  <span className="qn-field-label">Subtema relacionado</span>
                   <select className="qn-input" value={pregunta.conceptoId} onChange={(e) => updatePregunta(pregunta.id, { conceptoId: e.target.value })} disabled={!temaPregunta}>
-                    <option value="">{temaPregunta ? 'Selecciona un concepto' : 'Elige unidad y tema primero'}</option>
+                    <option value="">{temaPregunta ? 'Selecciona un subtema' : 'Elige unidad y tema primero'}</option>
                     {conceptosDeTema(temaPregunta).map((concepto) => (
                       <option key={concepto.id} value={concepto.id}>{concepto.nombre}</option>
                     ))}

@@ -21,7 +21,7 @@ export type CurriculoGenerationOutcome =
     };
 
 const NO_NEW_CONTENT_MESSAGE =
-  'Las fuentes no aportaron información nueva a los conceptos del currículo.';
+  'Las fuentes no aportaron información nueva a los subtemas del currículo.';
 
 /** Cuenta el contenido de `after` que no existía en `before` (por id). */
 export function countNewCurriculoContents(

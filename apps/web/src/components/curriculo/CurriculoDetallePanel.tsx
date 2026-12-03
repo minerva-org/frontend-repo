@@ -117,7 +117,7 @@ export default function CurriculoDetallePanel({
 
   return (
     <aside className="curriculo-detail">
-      <h2>Árbol curricular</h2>
+      <h2>Estructura de la materia</h2>
       <div className="curriculo-detail-tabs" role="tablist">
         <button
           type="button"
@@ -140,7 +140,7 @@ export default function CurriculoDetallePanel({
             type="search"
             className="form-control"
             value={busqueda}
-            placeholder="Buscar unidades, temas o conceptos"
+            placeholder="Buscar unidades, temas o subtemas"
             onChange={(event) => setBusqueda(event.target.value)}
             autoComplete="off"
           />
@@ -153,7 +153,7 @@ export default function CurriculoDetallePanel({
               {([
                 ['unidad', 'Unidades', resultados.unidades],
                 ['tema', 'Temas', resultados.temas],
-                ['concepto', 'Conceptos', resultados.conceptos],
+                ['concepto', 'Subtemas', resultados.conceptos],
               ] as const).map(([tipo, titulo, items]) => (
                 <section key={tipo}>
                   <h4>{titulo}</h4>

@@ -12,7 +12,7 @@ export default function CurriculoCanvasLegend({
         <span><i className="bi bi-book" /> Materia</span>
         <span><i className="bi bi-layers" /> Unidad</span>
         <span><i className="bi bi-diagram-3" /> Tema</span>
-        <span><i className="bi bi-lightbulb" /> Concepto</span>
+        <span><i className="bi bi-lightbulb" /> Subtema</span>
         <span><i className="legend-outline state-unsaved" /> Cambios sin guardar</span>
         <span><i className="legend-dot state-sin_contenido" /> Sin contenido</span>
         <small>
@@ -35,7 +35,7 @@ export default function CurriculoCanvasLegend({
       <span><i className="legend-dot state-con_contenido" /> Con contenido</span>
       <span><i className="legend-dot state-sin_contenido" /> Sin contenido</span>
       <small>
-        Los conceptos grises no se consideran en la generación automática de Quiz.
+        Los subtemas grises no se consideran en la generación automática de Quiz.
       </small>
     </section>
   );

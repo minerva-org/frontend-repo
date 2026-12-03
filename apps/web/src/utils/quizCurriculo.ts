@@ -50,7 +50,7 @@ export function mapearCurriculoQuiz(curriculo: CurriculoGrupoCatalogo): {
   return { unidades, temas, conceptos };
 }
 
-/** Conceptos activos que tienen contenido; solo con ellos se pueden generar preguntas. */
+/** Subtemas activos que tienen contenido; solo con ellos se pueden generar preguntas. */
 export function conceptosConContenido(curriculo: CurriculoGrupoCatalogo) {
   return (curriculo.unidades ?? [])
     .filter((unidad) => unidad.activo !== false)
