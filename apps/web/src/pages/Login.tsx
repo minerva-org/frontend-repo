@@ -176,7 +176,7 @@ export default function Login() {
               type="submit"
               disabled={loading}
             >
-              {loading ? 'Ingresando...' : 'Inciar sesión'}
+              {loading ? 'Ingresando...' : 'Iniciar sesión'}
             </button>
 
             <NavLink to="/"  className="d-block text-center mt-3">¿Olvidaste tu contraseña?</NavLink>
