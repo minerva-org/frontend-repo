@@ -568,7 +568,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
             </h1>
 
             <p className="mb-0 text-white-50">
-              Ciclo: {grupo.semestre}
+              Periodo: {grupo.periodoDescripcion} {grupo.periodoCurso}
             </p>
           </article>
 

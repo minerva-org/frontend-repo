@@ -32,7 +32,8 @@ export interface EstadisticasGrupo extends EstadisticasGenerales {
   grupoId: string;
   nombreGrupo: string;
   claveGrupo: string;
-  semestre: string;
+  periodoDescripcion: string;
+  periodoCurso: string;
   quizzesAplicados: number;
 }
 
@@ -40,7 +41,8 @@ export interface EstadisticasGrupoResumen {
   grupoId: string;
   nombreGrupo: string;
   claveGrupo: string;
-  semestre: string;
+  periodoDescripcion: string;
+  periodoCurso: string;
   docenteId: string | null;
   nombreDocente: string | null;
   apellidoPaterno: string | null;

@@ -29,6 +29,9 @@ import type {
   QuizGenerationTaskStatus,
 } from '../types/QuizTypes';
 
+import { obtenerPeriodoActual, obtenerPeriodos } from '../services/periodoService.ts';
+import type { Periodo} from '../types/PeriodoTypes.ts';
+
 interface GrupoQuizBackend {
   id: string;
   nombre: string;
@@ -92,6 +95,8 @@ export default function QuizNuevo() {
   const [toast, setToast] = useState<ToastData | null>(null);
   const cerrarToast = useCallback(() => { setToast(null);}, []);
 
+  const [periodoActivo, setPeriodoActivo] = useState<Periodo | null>(null);
+
   const temasDeUnidad = useMemo(
     () => (unidadId: string) => temas.filter((tema) => tema.unidadId === unidadId),
     [temas],
@@ -125,6 +130,27 @@ export default function QuizNuevo() {
     if (!quizPolling.error) return;
     setError(quizPolling.error);
   }, [quizPolling.error]);
+
+  useEffect(() => {
+    async function cargarPeriodoActivo() {
+      try {
+        const [periodos, configuracion] = await Promise.all([
+          obtenerPeriodos(),
+          obtenerPeriodoActual(),
+        ]);
+
+        const activo = periodos.find(
+          (periodo) => periodo.id === configuracion.valor,
+        );
+
+        setPeriodoActivo(activo ?? null);
+      } catch (error) {
+        console.error('Error cargando periodo activo:', error);
+        setPeriodoActivo(null);
+      }
+    }
+    void cargarPeriodoActivo();
+  }, []);
 
   useEffect(() => {
     if (quizPolling.status?.estado === 'ERROR') {
@@ -510,6 +536,16 @@ export default function QuizNuevo() {
     if (!titulo.trim()) return 'El quiz necesita un título.';
     if (!code) return 'No se pudo identificar el grupo del quiz.';
 
+    if (!periodoActivo) return 'No hay un periodo académico activo configurado.';
+
+    if (fechaApertura < periodoActivo.fechaInicio || fechaApertura > periodoActivo.fechaFin) {
+      return 'La fecha de apertura debe estar dentro del periodo académico activo.';
+    }
+
+    if (fechaCierre < periodoActivo.fechaInicio || fechaCierre > periodoActivo.fechaFin) {
+      return 'La fecha de cierre debe estar dentro del periodo académico activo.';
+    }
+
     const apertura = combinarFechaHora(fechaApertura, horaApertura);
     const cierre = combinarFechaHora(fechaCierre, horaCierre);
     if (!apertura || !cierre) return 'Define la fecha y hora de apertura y de cierre.';
@@ -741,25 +777,53 @@ export default function QuizNuevo() {
           </article>
 
           <article className="qn-field-row">
-            <label className="qn-field">
-              <span className="qn-field-label">Fecha de apertura</span>
-              <input className="qn-input" type="date" value={fechaApertura} onChange={(e) => setFechaApertura(e.target.value)} />
-            </label>
-            <label className="qn-field">
-              <span className="qn-field-label">Hora de apertura</span>
-              <input className="qn-input" type="time" value={horaApertura} onChange={(e) => setHoraApertura(e.target.value)} />
-            </label>
-          </article>
+            <article className="qn-field-row">
+              <label className="qn-field">
+                <span className="qn-field-label">Fecha de apertura</span>
+                <input
+                  className="qn-input"
+                  type="date"
+                  value={fechaApertura}
+                  min={periodoActivo?.fechaInicio ?? ''}
+                  max={periodoActivo?.fechaFin ?? ''}
+                  onChange={(e) => setFechaApertura(e.target.value)}
+                />
+              </label>
 
-          <article className="qn-field-row">
-            <label className="qn-field">
-              <span className="qn-field-label">Fecha de cierre</span>
-              <input className="qn-input" type="date" value={fechaCierre} onChange={(e) => setFechaCierre(e.target.value)} />
-            </label>
-            <label className="qn-field">
-              <span className="qn-field-label">Hora de cierre</span>
-              <input className="qn-input" type="time" value={horaCierre} onChange={(e) => setHoraCierre(e.target.value)} />
-            </label>
+              <label className="qn-field">
+                <span className="qn-field-label">Hora de apertura</span>
+                <input
+                  className="qn-input"
+                  type="time"
+                  value={horaApertura}
+                  onChange={(e) => setHoraApertura(e.target.value)}
+                />
+              </label>
+            </article>
+
+            <article className="qn-field-row">
+              <label className="qn-field">
+                <span className="qn-field-label">Fecha de cierre</span>
+                <input
+                  className="qn-input"
+                  type="date"
+                  value={fechaCierre}
+                  min={periodoActivo?.fechaInicio ?? ''}
+                  max={periodoActivo?.fechaFin ?? ''}
+                  onChange={(e) => setFechaCierre(e.target.value)}
+                />
+              </label>
+
+              <label className="qn-field">
+                <span className="qn-field-label">Hora de cierre</span>
+                <input
+                  className="qn-input"
+                  type="time"
+                  value={horaCierre}
+                  onChange={(e) => setHoraCierre(e.target.value)}
+                />
+              </label>
+            </article>
           </article>
 
         </section>

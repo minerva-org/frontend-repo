@@ -2,18 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../services/ApiClient';
+import type { GrupoDetalleBackend } from '../../types/GrupoTypes';
 
-interface GrupoDetalleBackend {
-  id: string;
-  claveGrupo: string;
-  nombre: string;
-  semestre: string;
-  activo: boolean;
-  docenteId: string | null;
-  plantelId: number | null;
-  materiaId: string | null;
-  alumnosIds: string[];
-}
 
 interface QuizBackend {
   id: string;
@@ -216,8 +206,8 @@ export default function GrupoDetalleAlumno({
       <section className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 p-3 rounded-3 bg-white border">
         <article className="d-flex flex-wrap align-items-center gap-3">
           <span className="d-flex align-items-center gap-2">
-            <strong>Semestre:</strong>
-            {grupo.semestre}
+            <strong>Periodo</strong>
+            {grupo.periodoDescripcion} {grupo.periodoCurso}
           </span>
 
           <span className="d-flex align-items-center gap-2">

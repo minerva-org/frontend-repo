@@ -29,6 +29,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
   const [pendingArchiveGroup, setPendingArchiveGroup] = useState<GrupoListado | null>(null);
   const [createdGroupName, setCreatedGroupName] = useState<string | null>(null);
   const [createGroupError, setCreateGroupError] = useState(false);
+  const [cicloActivo, setCicloActivo] = useState('Cargando ciclo...');
 
   const urlPlantelId = Number(searchParams.get('plantelId')) || null;
   const activePlantelId = urlPlantelId ?? selectedPlantel?.id ?? null;
@@ -83,6 +84,32 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
   }
 
   useEffect(() => {
+    let active = true;
+
+    async function loadCicloActivo() {
+      try {
+        const response = await apiClient.get<{ descripcion: string }>(
+          '/api/config/periodo-actual'
+        );
+
+        if (active) {
+          setCicloActivo(response.data?.descripcion || 'Sin ciclo activo');
+        }
+      } catch {
+        if (active) {
+          setCicloActivo('No disponible');
+        }
+      }
+    }
+
+    void loadCicloActivo();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     void loadGroups();
   }, [activePlantelId, soloMisGrupos]);
 
@@ -132,7 +159,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
     if (!query) return visibleGroups;
 
     return visibleGroups.filter((group) => {
-      const haystack = [group.nombre, group.claveGrupo, group.semestre, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
+      const haystack = [group.nombre, group.claveGrupo, group.periodoDescripcion,group.periodoCurso, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
       return haystack.includes(query);
     });
   }, [visibleGroups, search]);
@@ -142,7 +169,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
     if (!query) return archivedGroups;
 
     return archivedGroups.filter((group) => {
-      const haystack = [group.nombre, group.claveGrupo, group.semestre, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
+      const haystack = [group.nombre, group.claveGrupo, group.periodoDescripcion, group.periodoCurso, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
       return haystack.includes(query);
     });
   }, [archivedGroups, search]);
@@ -179,7 +206,6 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
     id: crypto.randomUUID(),
     claveGrupo: data.claveGrupo,
     nombre: data.materia,
-    semestre: data.grado,
     activo: true,
     docenteId,
     plantelId,
@@ -222,7 +248,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
         <article className="groups-header">
           <article>
             <h1 className="groups-title">Listado de grupos</h1>
-            <p className="groups-subtitle">Ciclo Activo 2026</p>
+            <p className="groups-subtitle">Ciclo Activo: {cicloActivo}</p>
           </article>
      </article>
 
@@ -235,7 +261,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
             <input
               type="text"
               className="form-control"
-              placeholder="Buscar por nombre, clave, docente o semestre..."
+              placeholder="Buscar por nombre, clave, docente o periodo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -283,7 +309,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                     <tr>
                       <th>Nombre</th>
                       <th>Clave</th>
-                      <th>Semestre</th>
+                      <th>Periodo</th>
                       <th>Docente</th>
                       <th>Alumnos</th>
                       <th className="groups-th-actions">Acciones</th>
@@ -296,7 +322,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                         <td data-label="Clave">
                           <span className="groups-pill-code">{group.claveGrupo}</span>
                         </td>
-                        <td data-label="Semestre">{group.semestre}</td>
+                        <td data-label="Periodo">{group.periodoDescripcion} {group.periodoCurso}</td>
                         <td data-label="Docente">{group.docenteNombre}</td>
                         <td data-label="Alumnos">{group.alumnosCount}</td>
                         <td data-label="Acciones">
@@ -330,7 +356,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                       <tr>
                         <th>Nombre</th>
                         <th>Clave</th>
-                        <th>Semestre</th>
+                        <th>Periodo</th>
                         <th>Docente</th>
                         <th>Estado</th>
                         <th className="groups-th-actions">Acciones</th>
@@ -343,7 +369,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                           <td data-label="Clave">
                             <span className="groups-pill-code groups-pill-code-archived">{group.claveGrupo}</span>
                           </td>
-                          <td data-label="Semestre">{group.semestre}</td>
+                          <td data-label="Periodo">{group.periodoDescripcion} {group.periodoCurso}</td>
                           <td data-label="Docente">{group.docenteNombre}</td>
                           <td data-label="Estado">
                             <span className="groups-status-inactive">Inactivo</span>

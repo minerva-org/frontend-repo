@@ -7,16 +7,7 @@ import { useSidebar } from '../context/SidebarContext.tsx';
 import SidebarToggleIcon from '../components/common/SidebarToggleIcon.tsx';
 import '../styles/MisGrupos.css';
 
-interface GrupoBackend {
-  id: string;
-  claveGrupo: string;
-  nombre: string;
-  semestre: string;
-  activo?: boolean;
-  docenteId: string | null;
-  plantelId: number | null;
-  alumnosIds?: string[];
-}
+import { type GrupoBackend } from '../types/GrupoTypes.ts';
 
 interface QuizBackend {
   id: string | number;
@@ -190,7 +181,7 @@ export default function MisGrupos() {
                 <h2 className="mg-card-title">{g.nombre}</h2>
 
                 <p className="mg-card-meta">
-                  {g.semestre} · {g.alumnosIds?.length || 0} alumnos
+                  {g.periodoDescripcion} {g.periodoCurso} · {g.alumnosIds?.length || 0} alumnos
                 </p>
 
                 <article className="mg-pills">
