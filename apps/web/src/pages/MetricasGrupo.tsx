@@ -53,7 +53,8 @@ export default function MetricasGrupo() {
             grupoId: info.id,
             nombreGrupo: info.nombre,
             claveGrupo: info.claveGrupo,
-            semestre: info.semestre,
+            periodoDescripcion: info.periodoDescripcion,
+            periodoCurso: info.periodoCurso,
             promedioGeneral: 0,
             porcentajeAprobacion: 0,
             porcentajeReprobacion: 0,
@@ -141,7 +142,7 @@ export default function MetricasGrupo() {
           Métricas del grupo
         </h1>
         <p className="mb-0 text-secondary">
-          {datos.claveGrupo} · {datos.semestre} · {datos.quizzesAplicados}{' '}
+          {datos.claveGrupo} · {datos.periodoDescripcion} {datos.periodoCurso} · {datos.quizzesAplicados}{' '}
           {datos.quizzesAplicados === 1 ? 'quiz aplicado' : 'quizzes aplicados'}
         </p>
       </header>

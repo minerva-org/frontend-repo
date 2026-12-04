@@ -27,12 +27,12 @@ export default function CreateGroupModal({
   const { selectedPlantel } = useAuth();
   const [materia, setMateria] = useState<string[]>([]);
   const [claveGrupo, setClaveGrupo] = useState('');
-  const [semestre, setSemestre] = useState('');
   const [materiasBD, setMateriasBD] = useState<MateriaBackend[]>([]);
   const [creatorPlantelId, setCreatorPlantelId] = useState<number | null>(null);
   const [docentes, setDocentes] = useState<PersonaRecord[]>([]);
   const [docenteId, setDocenteId] = useState(''); 
   const [error, setError] = useState('');
+  const [periodoActual, setPeriodoActual] = useState('Cargando periodo...')
 
   useEffect(() => {
     async function loadCreator() {
@@ -88,13 +88,39 @@ export default function CreateGroupModal({
     void loadMaterias();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadPeriodoActual() {
+      try {
+        const response = await apiClient.get<{ descripcion: string }>(
+          '/api/config/periodo-actual',
+        );
+
+        if (active) {
+          setPeriodoActual(response.data?.descripcion || 'Sin periodo activo');
+        }
+      } catch {
+        if (active) {
+          setPeriodoActual('No disponible');
+        }
+      }
+    }
+
+    void loadPeriodoActual();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
 
-    if (!materia[0] || !claveGrupo.trim() || !semestre.trim()) {
-      setError('Captura materia, clave del grupo y semestre.');
+    if (!materia[0] || !claveGrupo.trim()) {
+      setError('Captura materia y clave del grupo');
       return;
     }
 
@@ -131,7 +157,6 @@ export default function CreateGroupModal({
     const payload: NewGroupData = {
       grupo: materia[0],
       claveGrupo: claveGrupo.trim(),
-      grado: semestre.trim(),
       docente: `${docenteSeleccionado.nombre} ${docenteSeleccionado.apellidoPaterno}`,
       docenteId,
       materia: materia[0],
@@ -177,13 +202,15 @@ export default function CreateGroupModal({
           </label>
 
           <label className="create-group-field">
-            <span className="create-group-label">Semestre</span>
+            <span className="create-group-label">Periodo académico</span>
             <input
               className="create-group-input"
-              value={semestre}
-              onChange={(event) => setSemestre(event.target.value)}
-              placeholder=""
+              value={periodoActual}
+              readOnly
+              disabled
+              style={{cursor:'not-allowed'}}
             />
+            <small className='text-secondary'>El grupo se asigna automáticamente al periodo activo.</small>
           </label>
 
             <label className="create-group-field">

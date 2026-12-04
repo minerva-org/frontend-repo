@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import SidebarToggleIcon from '../components/common/SidebarToggleIcon.tsx';
 import '../styles/CatalogoDirectoresPlantel.css';
@@ -195,7 +195,7 @@ function DirectorModal({ director, onCerrar, onGuardar }: DirectorModalProps) {
     }
   }
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!nombre.trim() || !correo.trim() || !plantelAsignado) return;
     onGuardar({ nombre: nombre.trim(), correo: correo.trim(), plantelAsignado });

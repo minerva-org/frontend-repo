@@ -25,7 +25,6 @@ export function DocenteModal({
     limpiarCP,
   } = useSepomex();
 
-  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const handleConsultarCP = async() => {
@@ -350,10 +349,12 @@ export function DocenteModal({
                         className="form-control "
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Ingrese una contraseña"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
+                        value={form.password ?? ''}
+                        onChange={(e) => 
+                          onChange({ ...form, password:e.target.value})}
+                        autoComplete="new-password"
                         required
+                        minLength={8}
                       />
                       <button
                       type="button"

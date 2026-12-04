@@ -238,8 +238,7 @@ console.table({
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-    const formData = new FormData(event.currentTarget);
-    const password = String(formData.get('password') ?? '').trim();
+    const password = form.password.trim();
 
     if(!form.nombre.trim() || !form.apellidoPaterno.trim() || !form.apellidoMaterno?.trim() || !form.email.trim()){
       setFormError('Completa nombre, apellido y correo electrónico oficial.');
