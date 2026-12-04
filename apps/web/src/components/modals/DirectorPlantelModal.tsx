@@ -40,7 +40,6 @@ export default function DirectorPlantelModal({
     limpiarCP,
   } = useSepomex();
 
-  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   
   const handleConsultarCP = async() => {
@@ -261,6 +260,7 @@ export default function DirectorPlantelModal({
                     required
                     disabled={loading}
                     onChange={(e) => onChange({ ...form, calle: e.target.value })}
+                    placeholder='Av. Alvaro Obregon'
                   />
                 </article>
               
@@ -297,10 +297,13 @@ export default function DirectorPlantelModal({
                         className="form-control "
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Ingrese una contraseña"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
+                        value={form.password ?? ''}
+                        onChange={(e) => 
+                          onChange({ ...form, password:e.target.value})}
+                        autoComplete="new-password"
                         required
+                        minLength={8}
+                        disabled={loading}
                       />
                       <button
                       type="button"

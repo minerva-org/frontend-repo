@@ -40,8 +40,6 @@ export function ModalAlumnos({
   } = useSepomex();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [password, setPassword] = useState('');
-
   const handleConsultarCP = async() => {
     const resultados = await consultarCP(form.codigoPostal ?? '');
     if(!resultados){
@@ -375,13 +373,16 @@ export function ModalAlumnos({
                     <article className="input-group">
                       <input
                         id="password"
-                        className="form-control "
+                        className="form-control"
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Ingrese una contraseña"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
+                        value={form.password ?? ''}
+                        onChange={(e) =>
+                          onChange({ ...form, password: e.target.value })
+                        }
+                        autoComplete="new-password"
                         required
+                        minLength={8}
                       />
                       <button
                       type="button"
