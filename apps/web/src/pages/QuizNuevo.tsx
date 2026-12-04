@@ -31,6 +31,7 @@ import type {
 
 import { obtenerPeriodoActual, obtenerPeriodos } from '../services/periodoService.ts';
 import type { Periodo} from '../types/PeriodoTypes.ts';
+import axios from 'axios';
 
 interface GrupoQuizBackend {
   id: string;
@@ -84,7 +85,7 @@ export default function QuizNuevo() {
   const [fechaCierre, setFechaCierre] = useState('');
   const [horaCierre, setHoraCierre] = useState('');
   const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [quizCargado, setQuizCargado] = useState(false);
   const [preguntasEliminadas, setPreguntasEliminadas] = useState<{preguntaId:string; quizXPreguntaId?:string}[]>([]);
@@ -164,7 +165,7 @@ export default function QuizNuevo() {
     const resultado = quizPolling.status.resultado;
     if (!resultado?.questions?.length) {
       setError('El servicio de IA no devolvió preguntas válidas.');
-            quizPolling.reset();
+      quizPolling.reset();
       return;
     }
 
@@ -536,6 +537,10 @@ export default function QuizNuevo() {
     if (!titulo.trim()) return 'El quiz necesita un título.';
     if (!code) return 'No se pudo identificar el grupo del quiz.';
 
+    if (!fechaApertura || !fechaCierre || !horaApertura || !horaCierre) {
+      return 'Define la fecha y hora de apertura y de cierre.';
+    }
+
     if (!periodoActivo) return 'No hay un periodo académico activo configurado.';
 
     if (fechaApertura < periodoActivo.fechaInicio || fechaApertura > periodoActivo.fechaFin) {
@@ -579,15 +584,10 @@ export default function QuizNuevo() {
         return;
       }
 
-      if (!code) {
-        setError(mensaje);
-        return;
-      }
+      setError(null);
 
       let createdQuizId: string | null = null;
       try {
-        setError(null);
-
         const inicio = combinarFechaHora(fechaApertura, horaApertura);
         const fin = combinarFechaHora(fechaCierre, horaCierre);
 
@@ -688,19 +688,34 @@ export default function QuizNuevo() {
           } satisfies ToastData,
         }, });
 
-      } catch (requestError) {
+     } catch (requestError) {
         console.error('Error saving quiz:', requestError);
-        let mensaje = 'Ocurrió un error al guardar el quiz. Intenta nuevamente más tarde.';
+
+        let mensaje =
+          'Ocurrió un error al guardar el quiz. Intenta nuevamente más tarde.';
+
+        if (axios.isAxiosError(requestError)) {
+          mensaje =
+            requestError.response?.data?.message
+            || requestError.response?.data?.error
+            || requestError.response?.data?.detail
+            || mensaje;
+        }
 
         if (!esEdicion && createdQuizId) {
           try {
             await apiClient.delete(`/api/quizzes/${createdQuizId}`);
           } catch (cleanupError) {
             console.error('Error cleaning incomplete quiz:', cleanupError);
-            mensaje = 'Ocurrió un error al guardar el quiz y no se pudo limpiar el quiz incompleto. Intenta nuevamente más tarde.';    
+            mensaje =
+              'Ocurrió un error al guardar el quiz y no se pudo limpiar el quiz incompleto.';
           }
         }
-        setToast({mensaje, tipo: 'error'});
+
+        setToast({
+          mensaje,
+          tipo: 'error',
+        });
       }
   }
 
@@ -755,6 +770,13 @@ export default function QuizNuevo() {
           <p className="qn-subtitle">Grupo {nombreGrupo || code}</p>
         </header>
 
+        {error && (
+          <div className="alert alert-danger d-flex align-items-start gap-2" role="alert">
+            <i className="bi bi-exclamation-circle-fill mt-1"></i>
+            <div>{error}</div>
+          </div>
+        )}
+
         <section className="qn-section">
           <label className="qn-field">
             <span className="qn-field-label">Título del quiz</span>
@@ -763,7 +785,10 @@ export default function QuizNuevo() {
               type="text"
               placeholder="Ej. Quiz 5: Identidades Recíprocas"
               value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
+              onChange={(e) => {
+                setTitulo(e.target.value);
+                setError(null);
+              }}
             />
           </label>
 
@@ -786,7 +811,9 @@ export default function QuizNuevo() {
                   value={fechaApertura}
                   min={periodoActivo?.fechaInicio ?? ''}
                   max={periodoActivo?.fechaFin ?? ''}
-                  onChange={(e) => setFechaApertura(e.target.value)}
+                  onChange={(e) => {
+                    setFechaApertura(e.target.value)
+                    setError(null);}}
                 />
               </label>
 
@@ -796,7 +823,9 @@ export default function QuizNuevo() {
                   className="qn-input"
                   type="time"
                   value={horaApertura}
-                  onChange={(e) => setHoraApertura(e.target.value)}
+                  onChange={(e) => {
+                    setHoraApertura(e.target.value)
+                    setError(null);}}
                 />
               </label>
             </article>
@@ -810,7 +839,9 @@ export default function QuizNuevo() {
                   value={fechaCierre}
                   min={periodoActivo?.fechaInicio ?? ''}
                   max={periodoActivo?.fechaFin ?? ''}
-                  onChange={(e) => setFechaCierre(e.target.value)}
+                  onChange={(e) => {
+                    setFechaCierre(e.target.value)
+                  setError(null);}}
                 />
               </label>
 
@@ -820,7 +851,9 @@ export default function QuizNuevo() {
                   className="qn-input"
                   type="time"
                   value={horaCierre}
-                  onChange={(e) => setHoraCierre(e.target.value)}
+                  onChange={(e) => {
+                    setHoraCierre(e.target.value)
+                    setError(null);}}
                 />
               </label>
             </article>
