@@ -12,9 +12,7 @@ function initialDestination(role: string | null | undefined) {
     case 'directorPlantel':
     case 'coordinador':
     case 'docente':
-      return role === 'directorPlantel'
-        ? '/plantel/dashboard'
-        : '/metricas-tronco-comun';
+      return '/metricas-tronco-comun';
     default:
       return '/grupos';
   }

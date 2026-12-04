@@ -8,6 +8,7 @@ import VistaCoordinador from '../components/estadisticas/vistas/VistaCoordinador
 import VistaDireccionGeneral from '../components/estadisticas/vistas/VistaDirectorGeneral.tsx';
 
 import { useAuth } from '../context/AuthContext.tsx';
+import { scopeMetricas } from '../services/metricasScope';
 
 import {
   obtenerEstadisticasGenerales,
@@ -41,6 +42,7 @@ const estiloEtiqueta = {
 
 export default function MetricasTroncoComun() {
   const { role } = useAuth();
+  const scope = scopeMetricas(role);
   const [generales, setGenerales] = useState<EstadisticasGenerales | null>(null);
   const [materias, setMaterias] = useState<EstadisticasMateria[]>([]);
   const [docentes, setDocentes] = useState<EstadisticasDocente[]>([]);
@@ -122,7 +124,7 @@ export default function MetricasTroncoComun() {
   if (cargando) {
     return (
       <>
-        <AppPageHeader title="Métricas" />
+        <AppPageHeader title={scope.titulo} />
         <main
         className="container-fluid d-flex align-items-center justify-content-center p-5"
         style={{
@@ -139,7 +141,7 @@ export default function MetricasTroncoComun() {
   if (!generales) {
     return (
       <>
-        <AppPageHeader title="Métricas" />
+        <AppPageHeader title={scope.titulo} />
         <main
         className="container-fluid p-4"
         style={{ backgroundColor: 'var(--seige-fondo)' }}
@@ -187,7 +189,7 @@ export default function MetricasTroncoComun() {
 
   return (
     <>
-      <AppPageHeader title="Métricas" />
+      <AppPageHeader title={scope.titulo} />
       <main
       className="container-fluid p-4"
       style={{
@@ -200,7 +202,7 @@ export default function MetricasTroncoComun() {
       <header className="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
         <article>
           <h1 className="h3 fw-bold mb-1" style={{ color: 'var(--ar-profundo)' }}>
-            Estadísticas de Institución
+            {scope.titulo}
           </h1>
           <p className="mb-0 small" style={{ color: 'var(--seige-texto-secundario)' }}>
             {subtitulo}
@@ -287,12 +289,7 @@ export default function MetricasTroncoComun() {
       <section className="mt-4">
         <ExplicacionIncidenciasFoco />
       </section>
-      {(role === 'directorGeneral' || role === 'dev') && (
-        <MinervaMetricsAssistant scope="INSTITUCION" />
-      )}
-      {(role === 'directorPlantel' || role === 'coordinador') && (
-        <MinervaMetricsAssistant scope="PLANTEL" />
-      )}
+      {scope.asistente && <MinervaMetricsAssistant scope={scope.asistente} />}
       </main>
     </>
   );
