@@ -30,3 +30,7 @@ export async function actualizarPeriodo(id: string, fechas: PeriodoFechas): Prom
     const response = await apiClient.put<Periodo>(`/api/periodo/${id}/fechas`, fechas);
     return response.data;
 }
+
+export async function eliminarPeriodo(id: string): Promise<void> {
+    await apiClient.delete(`/api/periodo/${id}`);
+}
