@@ -26,8 +26,9 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
     filteredArchived,
     showArchived,
     setShowArchived,
-    openMenuGroupId,
-    setOpenMenuGroupId,
+    groupToEdit,
+    setGroupToEdit,
+    handleEditGroup,
     pendingArchiveGroup,
     setPendingArchiveGroup,
     openArchiveModal,
@@ -138,9 +139,8 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                           <article className="groups-actions">
                             <GroupActionsMenu
                               group={group}
-                              isOpen={openMenuGroupId === group.id}
-                              onToggle={setOpenMenuGroupId}
                               onView={(groupId) => navigate(`/grupos/${groupId}`)}
+                              onEdit={setGroupToEdit}
                               onArchive={openArchiveModal}
                             />
                           </article>
@@ -186,8 +186,6 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                           <td data-label="Acciones">
                             <GroupActionsMenu
                               group={group}
-                              isOpen={openMenuGroupId === group.id}
-                              onToggle={setOpenMenuGroupId}
                               onView={(groupId) => navigate(`/grupos/${groupId}`)}
                               onReactivate={(groupId) => void cambiarEstadoGrupo(groupId, true)}
                               archived
@@ -208,7 +206,16 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
       {showModal && (
         <CreateGroupModal
           onClose={() => setShowModal(false)}
-          onCreate={handleCreateGroup}
+          onSubmit={handleCreateGroup}
+        />
+      )}
+
+      {groupToEdit && (
+        <CreateGroupModal
+          key={groupToEdit.id}
+          groupToEdit={groupToEdit}
+          onClose={() => setGroupToEdit(null)}
+          onSubmit={handleEditGroup}
         />
       )}
 

@@ -7,12 +7,13 @@ import {
 } from '../../services/personaService';
 import type { PersonaRecord } from '../../types/PersonaTypes';
 import { useAuth } from '../../context/AuthContext.tsx';
-import type { NewGroupData } from '../../types/GrupoTypes.ts';
+import type { GrupoListado, NewGroupData } from '../../types/GrupoTypes.ts';
 import '../../styles/ModalGrupos.css';
 
 interface CreateGroupModalProps {
   onClose: () => void;
-  onCreate: (data: NewGroupData) => Promise<void> | void;
+  onSubmit: (data: NewGroupData) => Promise<void> | void;
+  groupToEdit?: GrupoListado | null;
 }
 
 interface MateriaBackend {
@@ -22,15 +23,17 @@ interface MateriaBackend {
 
 export default function CreateGroupModal({
   onClose,
-  onCreate,
+  onSubmit,
+  groupToEdit = null,
 }: CreateGroupModalProps) {
+  const isEditing = groupToEdit != null;
   const { selectedPlantel } = useAuth();
-  const [materia, setMateria] = useState<string[]>([]);
-  const [claveGrupo, setClaveGrupo] = useState('');
+  const [materia, setMateria] = useState<string[]>(groupToEdit ? [groupToEdit.nombre] : []);
+  const [claveGrupo, setClaveGrupo] = useState(groupToEdit?.claveGrupo ?? '');
   const [materiasBD, setMateriasBD] = useState<MateriaBackend[]>([]);
   const [creatorPlantelId, setCreatorPlantelId] = useState<number | null>(null);
   const [docentes, setDocentes] = useState<PersonaRecord[]>([]);
-  const [docenteId, setDocenteId] = useState(''); 
+  const [docenteId, setDocenteId] = useState(groupToEdit?.docenteId ?? ''); 
   const [error, setError] = useState('');
   const [periodoActual, setPeriodoActual] = useState('Cargando periodo...')
 
@@ -124,9 +127,9 @@ export default function CreateGroupModal({
       return;
     }
 
-    const materiaSeleccionada = materiasBD.find(
-      (item) => item.nombre === materia[0],
-    );
+    const materiaSeleccionada = isEditing
+      ? { id: groupToEdit.materiaId ?? '' }
+      : materiasBD.find((item) => item.nombre === materia[0]);
 
     if (!materiaSeleccionada) {
       setError('Selecciona una materia válida.');
@@ -167,11 +170,11 @@ export default function CreateGroupModal({
     };
 
 
-    void Promise.resolve(onCreate(payload))
+    void Promise.resolve(onSubmit(payload))
       .then(onClose)
       .catch((err) => {
-        console.error('Error creando grupo:', err);
-        setError('No se pudo crear el grupo.');
+        console.error('Error guardando grupo:', err);
+        setError(isEditing ? 'No se pudo guardar el grupo.' : 'No se pudo crear el grupo.');
       });
   }
 
@@ -179,18 +182,30 @@ export default function CreateGroupModal({
     <article className="create-group-overlay">
       <article className="create-group-modal">
         <article className="create-group-header">
-          <h2 className="create-group-title">Nuevo grupo</h2>
+          <h2 className="create-group-title">{isEditing ? 'Editar grupo' : 'Nuevo grupo'}</h2>
         </article>
 
         <form onSubmit={handleSubmit} className="create-group-form" noValidate>
-          <AutocompleteInput
-            label="Materia"
-            placeholder="Buscar materia..."
-            options={materiasBD.map((item) => item.nombre)}
-            selected={materia}
-            onChange={setMateria}
-          />
-
+          {isEditing ? (
+            <label className="create-group-field">
+              <span className="create-group-label">Materia</span>
+              <input
+                className="create-group-input"
+                value={groupToEdit.nombre}
+                readOnly
+                disabled
+                style={{ cursor: 'not-allowed' }}
+              />
+            </label>
+          ) : (
+            <AutocompleteInput
+              label="Materia"
+              placeholder="Buscar materia..."
+              options={materiasBD.map((item) => item.nombre)}
+              selected={materia}
+              onChange={setMateria}
+            />
+          )}
           <label className="create-group-field">
             <span className="create-group-label">Clave del grupo</span>
             <input
@@ -248,7 +263,7 @@ export default function CreateGroupModal({
             </button>
 
             <button type="submit" className="create-group-submit">
-              Crear
+              {isEditing ? 'Guardar' : 'Crear'}
             </button>
           </article>
         </form>

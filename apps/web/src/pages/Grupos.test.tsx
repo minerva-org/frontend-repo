@@ -28,20 +28,27 @@ vi.mock('../components/grupos/GroupActionsMenu.tsx', () => ({
   default: (props: {
     group: { id: string };
     onView: (id: string) => void;
+    onEdit?: (group: { id: string }) => void;
     onArchive?: (group: { id: string }) => void;
     onReactivate?: (id: string) => void;
   }) => (
     <div>
       <button onClick={() => props.onView(props.group.id)}>ver-{props.group.id}</button>
+      {props.onEdit && <button onClick={() => props.onEdit!(props.group)}>editar-{props.group.id}</button>}
       {props.onArchive && <button onClick={() => props.onArchive!(props.group)}>archivar-{props.group.id}</button>}
       {props.onReactivate && <button onClick={() => props.onReactivate!(props.group.id)}>reactivar-{props.group.id}</button>}
     </div>
   ),
 }));
 vi.mock('../components/modals/ModalGrupos.tsx', () => ({
-  default: (props: { onClose: () => void; onCreate: (data: unknown) => Promise<unknown> }) => (
+  default: (props: {
+    onClose: () => void;
+    onSubmit: (data: unknown) => Promise<unknown>;
+    groupToEdit?: { id: string } | null;
+  }) => (
     <div>
-      <button onClick={() => props.onCreate({ claveGrupo: 'K1', materia: 'Física', materiaId: 'm1', docenteId: 'd1' }).catch(() => {})}>
+      {props.groupToEdit && <span>modo-edicion-{props.groupToEdit.id}</span>}
+      <button onClick={() => props.onSubmit({ claveGrupo: 'K1', materia: 'Física', materiaId: 'm1', docenteId: 'd1' }).then(props.onClose).catch(() => {})}>
         enviar-modal
       </button>
       <button onClick={props.onClose}>cerrar-modal</button>
@@ -225,6 +232,17 @@ describe('Grupos', () => {
     await screen.findByText('Matemáticas');
     fireEvent.click(screen.getByRole('button', { name: /Archivados \(0\)/ }));
     expect(screen.getByText('No hay grupos archivados.')).toBeTruthy();
+  });
+
+  it('edita un grupo: envía clave y docente y muestra el toast', async () => {
+    renderPage();
+    await screen.findByText('Matemáticas');
+    fireEvent.click(screen.getByText('editar-g1'));
+    expect(screen.getByText('modo-edicion-g1')).toBeTruthy();
+    fireEvent.click(screen.getByText('enviar-modal'));
+    expect(await screen.findByText('Grupo Actualizado Exitosamente')).toBeTruthy();
+    expect(mocks.patch).toHaveBeenCalledWith('/api/grupos/g1', { claveGrupo: 'K1', docenteId: 'd1' });
+    await waitFor(() => expect(screen.queryByText('modo-edicion-g1')).toBeNull());
   });
 
   it('crea un grupo con el payload esperado y confirma', async () => {

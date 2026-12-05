@@ -90,20 +90,7 @@ export function useGrupo(soloMisGrupos: boolean) {
   const cicloActivo = useCicloActivo();
   const { groups, loading, fetchError, reload } = useListado(soloMisGrupos, activePlantelId);
 
-  const [openMenuGroupId, setOpenMenuGroupId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest('.groups-action-menu')) return;
-      setOpenMenuGroupId(null);
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, []);
 
   // Filtrado y búsqueda
   const [search, setSearch] = useState('');
@@ -144,7 +131,6 @@ export function useGrupo(soloMisGrupos: boolean) {
 
   function openArchiveModal(group: GrupoListado) {
     setPendingArchiveGroup(group);
-    setOpenMenuGroupId(null);
   }
 
   async function cambiarEstadoGrupo(groupId: string, activo: boolean) {
@@ -165,8 +151,27 @@ export function useGrupo(soloMisGrupos: boolean) {
         tipo: 'error',
       });
     } finally {
-      setOpenMenuGroupId(null);
       setPendingArchiveGroup(null);
+    }
+  }
+
+  // Editar grupo
+  const [groupToEdit, setGroupToEdit] = useState<GrupoListado | null>(null);
+
+  async function handleEditGroup(data: NewGroupData) {
+    if (!groupToEdit) return;
+
+    try {
+      await apiClient.patch(`/api/grupos/${groupToEdit.id}`, {
+        claveGrupo: data.claveGrupo,
+        docenteId: data.docenteId,
+      });
+      await reload();
+      setGroupToEdit(null);
+      setToast({ mensaje: 'Grupo Actualizado Exitosamente', tipo: 'exito' });
+    } catch (error) {
+      console.error('Error al editar el grupo:', error);
+      throw error;
     }
   }
 
@@ -230,12 +235,13 @@ export function useGrupo(soloMisGrupos: boolean) {
     filteredArchived,
     showArchived,
     setShowArchived,
-    openMenuGroupId,
-    setOpenMenuGroupId,
     pendingArchiveGroup,
     setPendingArchiveGroup,
     openArchiveModal,
     cambiarEstadoGrupo,
+    groupToEdit,
+    setGroupToEdit,
+    handleEditGroup,
     toast,
     cerrarToast,
     showModal,

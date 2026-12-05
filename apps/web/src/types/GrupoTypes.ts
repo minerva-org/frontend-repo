@@ -28,6 +28,7 @@ export interface GrupoBackend {
   alumnosIds?: string[];
   docenteNombre?: string | null;
   docenteEmail?: string | null;
+  materiaId?: string;
 }
 
 export interface GrupoListado extends GrupoBackend {

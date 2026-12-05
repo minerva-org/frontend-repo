@@ -76,6 +76,13 @@
   border-color: var(--seige-acento);
 }
 
+.create-group-input:disabled {
+  color: #6b7280;
+  background: #e5e7eb;
+  border-color: #d1d5db;
+  cursor: not-allowed;
+}
+
 .create-group-actions {
   display: flex;
   gap: 10px;
