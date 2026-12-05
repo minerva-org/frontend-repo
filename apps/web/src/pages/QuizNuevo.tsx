@@ -792,16 +792,9 @@ export default function QuizNuevo() {
             />
           </label>
 
-          <article className="qn-field">
-            <span className="qn-field-label">Tipo de quiz</span>
-            <article className="qn-tipo-toggle">
-              <span className="qn-tipo-btn active">
-                Acumulativo / diagnóstico
-              </span>
-            </article>
+          <article>
+            
           </article>
-
-          <article className="qn-field-row">
             <article className="qn-field-row">
               <label className="qn-field">
                 <span className="qn-field-label">Fecha de apertura</span>
@@ -857,7 +850,6 @@ export default function QuizNuevo() {
                 />
               </label>
             </article>
-          </article>
 
         </section>
 

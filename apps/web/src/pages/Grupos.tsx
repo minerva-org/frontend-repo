@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.tsx';
+import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import SidebarToggleIcon from '../components/common/SidebarToggleIcon.tsx';
 import CreateGroupModal from '../components/modals/ModalGrupos.tsx';
 import GroupActionsMenu from '../components/grupos/GroupActionsMenu.tsx';
-import { apiClient } from '../services/ApiClient';
-import { fetchMisGrupos } from '../services/grupoService';
-import type { GrupoBackend, GrupoListado,NewGroupData } from '../types/GrupoTypes.ts';
+import Toast from '../components/common/Toast';
+import { useGrupo } from '../hooks/useGrupo';
 import '../styles/Grupos.css';
 
 interface GruposProps {
@@ -16,222 +13,34 @@ interface GruposProps {
 }
 
 export default function Grupos({ soloMisGrupos = false }: GruposProps) {
-  const [groups, setGroups] = useState<GrupoListado[]>([]);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { role, email, user, selectedPlantel } = useAuth();
   const { toggleSidebar } = useSidebar();
-  const [search, setSearch] = useState('');
-  const [showModal, setShowModal] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [openMenuGroupId, setOpenMenuGroupId] = useState<string | null>(null);
-  const [pendingArchiveGroup, setPendingArchiveGroup] = useState<GrupoListado | null>(null);
-  const [createdGroupName, setCreatedGroupName] = useState<string | null>(null);
-  const [createGroupError, setCreateGroupError] = useState(false);
-  const [cicloActivo, setCicloActivo] = useState('Cargando ciclo...');
-
-  const urlPlantelId = Number(searchParams.get('plantelId')) || null;
-  const activePlantelId = urlPlantelId ?? selectedPlantel?.id ?? null;
-  const [showArchived, setShowArchived] = useState(false);
-
-
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest('.groups-action-menu')) {
-        return;
-      }
-      setOpenMenuGroupId(null);
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, []);
-
-  async function loadGroups() {
-    setLoading(true);
-    try {
-      const gruposResponse = await (
-        soloMisGrupos
-          ? fetchMisGrupos()
-          : activePlantelId != null
-            ? apiClient.get<GrupoBackend[]>('/api/grupos', { params: { plantelId: activePlantelId } })
-            : apiClient.get<GrupoBackend[]>('/api/grupos')
-      );
-
-      const grupos = gruposResponse.data ?? [];
-
-      setGroups(
-        grupos.map((grupo) => {
-          return {
-            ...grupo,
-            docenteNombre: grupo.docenteNombre?.trim() || 'Pendiente por asignar',
-            docenteEmail: grupo.docenteEmail?.trim() || '',
-            alumnosCount: (grupo.alumnosIds ?? []).length,
-          };
-        }),
-      );
-      setFetchError(null);
-    } catch {
-      setGroups([]);
-      setFetchError('');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadCicloActivo() {
-      try {
-        const response = await apiClient.get<{ descripcion: string }>(
-          '/api/config/periodo-actual'
-        );
-
-        if (active) {
-          setCicloActivo(response.data?.descripcion || 'Sin ciclo activo');
-        }
-      } catch {
-        if (active) {
-          setCicloActivo('No disponible');
-        }
-      }
-    }
-
-    void loadCicloActivo();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    void loadGroups();
-  }, [activePlantelId, soloMisGrupos]);
-
-  const normalizedRole = String(role ?? '').toLowerCase();
-
-  const relatedGroups = groups.filter((group) => {
-      if (normalizedRole === 'alumno') {
-        return Boolean(user?.id && group.alumnosIds?.includes(user.id));
-      }
-
-      if (['directorgeneral', 'directorplantel', 'admin', 'dev'].includes(normalizedRole)) {
-        return true;
-      }
-
-      if (!soloMisGrupos) {
-        return true;
-      }
-
-      const personaId = user?.personaId ?? user?.id ?? '';
-      const esMiGrupo =
-        (Boolean(personaId) && group.docenteId === personaId) ||
-        (
-          Boolean(email) &&
-          (group.docenteEmail ?? '').toLowerCase() === (email ?? '').toLowerCase()
-        );
-
-      if (soloMisGrupos || normalizedRole === 'docente' || normalizedRole === 'coordinador') {
-        return esMiGrupo;
-      }
-
-      return false;
-    });
-  
-
-  const visibleGroups = useMemo(
-    () => relatedGroups.filter((group) => group.activo !== false),
-    [relatedGroups],
-  );
-
-  const archivedGroups = useMemo(
-    () => relatedGroups.filter((group) => group.activo === false),
-    [relatedGroups],
-  );
-
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return visibleGroups;
-
-    return visibleGroups.filter((group) => {
-      const haystack = [group.nombre, group.claveGrupo, group.periodoDescripcion,group.periodoCurso, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
-      return haystack.includes(query);
-    });
-  }, [visibleGroups, search]);
-
-  const filteredArchived = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return archivedGroups;
-
-    return archivedGroups.filter((group) => {
-      const haystack = [group.nombre, group.claveGrupo, group.periodoDescripcion, group.periodoCurso, group.docenteNombre, group.docenteId].join(' ').toLowerCase();
-      return haystack.includes(query);
-    });
-  }, [archivedGroups, search]);
-
-  function openArchiveModal(group: GrupoListado) {
-    setPendingArchiveGroup(group);
-    setOpenMenuGroupId(null);
-  }
-
-  async function toggleGroupActivo(groupId: string, activo: boolean) {
-    await apiClient.patch(`/api/grupos/${groupId}`, { activo });
-    await loadGroups();
-    if (activo) setShowArchived(false);
-    setOpenMenuGroupId(null);
-    setPendingArchiveGroup(null);
-  }
-
-  const handleCreateGroup = async (data: NewGroupData) => {
-  setCreateGroupError(false);
-  setCreatedGroupName(null);
-
-  const plantelId = data.plantelId ?? urlPlantelId ?? selectedPlantel?.id;
-
-  if (plantelId == null) {
-    setCreateGroupError(true);
-    setCreatedGroupName(data.materia);
-    throw new Error('No hay un plantel seleccionado.');
-  }
-
-  const docenteId = data.docenteId ?? null;
-  const alumnosIds = data.alumnosIds ?? [];
-
-  const payload = {
-    id: crypto.randomUUID(),
-    claveGrupo: data.claveGrupo,
-    nombre: data.materia,
-    activo: true,
-    docenteId,
-    plantelId,
-    materiaId: data.materiaId,
-    alumnosIds,
-  };
-
-  try {
-    const response = await apiClient.post('/api/grupos', payload);
-
-    await loadGroups();
-    setShowModal(false);
-    setCreatedGroupName(data.materia);
-    setCreateGroupError(false);
-
-    return response.data;
-  } catch (error: any) {
-    console.error('Response data:', error?.response?.data);
-
-    setShowModal(false);
-    setCreateGroupError(true);
-    setCreatedGroupName(data.materia);
-
-    throw error;
-  }
-};
+  const {
+    cicloActivo,
+    loading,
+    fetchError,
+    normalizedRole,
+    search,
+    setSearch,
+    filtered,
+    filteredArchived,
+    showArchived,
+    setShowArchived,
+    openMenuGroupId,
+    setOpenMenuGroupId,
+    pendingArchiveGroup,
+    setPendingArchiveGroup,
+    openArchiveModal,
+    cambiarEstadoGrupo,
+    toast,
+    cerrarToast,
+    showModal,
+    setShowModal,
+    createdGroupName,
+    createGroupError,
+    cerrarConfirmacion,
+    handleCreateGroup,
+  } = useGrupo(soloMisGrupos);
 
   return (
     <article className="groups-screen">
@@ -380,7 +189,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                               isOpen={openMenuGroupId === group.id}
                               onToggle={setOpenMenuGroupId}
                               onView={(groupId) => navigate(`/grupos/${groupId}`)}
-                              onReactivate={(groupId) => void toggleGroupActivo(groupId, true)}
+                              onReactivate={(groupId) => void cambiarEstadoGrupo(groupId, true)}
                               archived
                             />
                           </td>
@@ -469,7 +278,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                     type="button"
                     className="btn btn-danger"
                     onClick={() =>
-                      void toggleGroupActivo(pendingArchiveGroup.id, false)
+                      void cambiarEstadoGrupo(pendingArchiveGroup.id, false)
                     }
                   >
                     <i className="bi bi-archive me-1" />
@@ -486,10 +295,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
         <article
           className="groups-modal-backdrop"
           role="presentation"
-          onClick={() => {
-            setCreatedGroupName(null);
-            setCreateGroupError(false);
-          }}
+          onClick={cerrarConfirmacion}
         >
           <article
             className={`groups-confirm-modal ${
@@ -535,10 +341,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                 className={`groups-confirm-button ${
                   createGroupError ? 'groups-confirm-button-error' : ''
                 }`}
-                onClick={() => {
-                  setCreatedGroupName(null);
-                  setCreateGroupError(false);
-                }}
+                onClick={cerrarConfirmacion}
               >
                 Aceptar
               </button>
@@ -546,6 +349,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
           </article>
         </article>
       )}
+      <Toast toast={toast} onCerrar={cerrarToast} />
     </article>
   );
 }
