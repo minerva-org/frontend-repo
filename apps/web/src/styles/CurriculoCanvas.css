@@ -907,6 +907,9 @@
 
 .curriculo-child-cobertura {
   flex: 0 0 auto;
+  display: inline-block;
+  box-sizing: border-box;
+  vertical-align: middle;
   width: 10px;
   height: 10px;
   margin-right: 8px;
@@ -943,4 +946,13 @@
   margin-left: 8px;
   color: #667085;
   font-variant-numeric: tabular-nums;
+}
+
+/* En la leyenda los tres puntos van juntos, sin el margen del panel. */
+.legend-cobertura .curriculo-child-cobertura {
+  margin-right: 3px;
+}
+
+.legend-cobertura .curriculo-child-cobertura:last-of-type {
+  margin-right: 6px;
 }
