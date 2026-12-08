@@ -58,6 +58,37 @@ export default function QuizResolve() {
         return () => document.removeEventListener('visibilitychange', registrarSalida);
     }, [estado, preguntaId]);
 
+    //Evita seleccion de texto para que no copien :p
+    useEffect(() => {
+        if (estado !== 'en_curso') return; 
+
+        const bloquearCopiado = (event: KeyboardEvent) => {
+            const letra = event.key.toLocaleLowerCase();
+
+            if ((event.ctrlKey || event.metaKey) &&  ['c','x', 'a','v'].includes(letra)) {
+                event.preventDefault();
+            }
+        };
+
+        const bloquearMenuContextual = (event:MouseEvent) =>{
+            event.preventDefault();
+        }
+        const bloquearSeleccion = (event:event) =>{
+            event.preventDefault();
+        }
+        
+        document.addEventListener('keydown', bloquearCopiado);
+        document.addEventListener('contextmenu', bloquearMenuContextual);
+        document.addEventListener('selectstart', bloquearSeleccion)
+
+
+        return () => {
+            document.removeEventListener('keydown', bloquearCopiado);
+            document.removeEventListener('contextmenu', bloquearMenuContextual);
+            document.removeEventListener('selectstart',bloquearSeleccion)
+        };
+    }, [estado]);
+
     useEffect(() => {
         let cancelado = false;
 
