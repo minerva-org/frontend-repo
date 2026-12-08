@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   askMetricsAssistant,
   type MetricsAssistantEnfoque,
@@ -143,7 +145,21 @@ export default function MinervaMetricsAssistant({
                     key={`${message.role}-${index}`}
                     className={`minerva-message minerva-message-${message.role}`}
                   >
-                    {message.content.split('\n').map((line, lineIndex) => (
+                    {message.role === 'assistant' ? (
+                      // react-markdown no interpreta HTML crudo y filtra URLs peligrosas.
+                      <Markdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          a: ({ href, children }) => (
+                            <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+                          ),
+                          // Sin im\u00e1genes externas en el chat.
+                          img: () => null,
+                        }}
+                      >
+                        {message.content}
+                      </Markdown>
+                    ) : message.content.split('\n').map((line, lineIndex) => (
                       <p key={lineIndex}>{line || '\u00a0'}</p>
                     ))}
                   </article>
