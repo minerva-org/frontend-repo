@@ -19,6 +19,8 @@ interface Props {
   onDrop: (event: DragEvent<HTMLElement>, id: string) => void;
   onDelete: (id: string) => void;
   setRef: (id: string, element: HTMLElement | null) => void;
+  /** id → número visible de unidades y temas. */
+  prefijos?: Map<string, string>;
 }
 
 export default function CurriculoCanvasNodeLayer({
@@ -37,6 +39,7 @@ export default function CurriculoCanvasNodeLayer({
   onDrop,
   onDelete,
   setRef,
+  prefijos,
 }: Props) {
   return (
     <>
@@ -66,6 +69,7 @@ export default function CurriculoCanvasNodeLayer({
           onDelete={onDelete}
           setRef={setRef}
           depth={position.depth}
+          prefijo={prefijos?.get(position.id)}
         />
       ))}
     </>

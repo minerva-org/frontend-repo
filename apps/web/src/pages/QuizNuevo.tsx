@@ -8,6 +8,8 @@ import Toast, { type ToastData } from '../components/common/Toast.tsx';
 import { apiClient } from '../services/ApiClient';
 import '../styles/QuizNuevo.css';
 import { conceptosConContenido, mapearCurriculoQuiz } from '../utils/quizCurriculo';
+import { mensajeAdvertenciaQuiz } from '../utils/quizResumen';
+import { etiquetaTema, etiquetaUnidad } from '../utils/curriculoNumeracion';
 import { useTaskPolling } from '../hooks/useTaskPolling';
 import {
   createQuizGenerationTask,
@@ -225,6 +227,10 @@ export default function QuizNuevo() {
       };
     });
     setPreguntas(generated);
+    const advertencia = mensajeAdvertenciaQuiz(resultado.resumen);
+    if (advertencia) {
+      setToast({ mensaje: advertencia, tipo: 'advertencia' });
+    }
     quizPolling.reset();
   }, [quizPolling.status]);
 
@@ -911,7 +917,7 @@ export default function QuizNuevo() {
                       <select className="qn-input" value={unidadPregunta} onChange={(e) => handleCambiarUnidadPregunta(pregunta.id, e.target.value)}>
                         <option value="">Selecciona una unidad</option>
                         {unidades.map((unidad) => (
-                          <option key={unidad.id} value={unidad.id}>{unidad.nombre}</option>
+                          <option key={unidad.id} value={unidad.id}>{etiquetaUnidad(unidad.nombre, unidad.numero)}</option>
                         ))}
                       </select>
                     </label>
@@ -920,7 +926,7 @@ export default function QuizNuevo() {
                       <select className="qn-input" value={temaPregunta} onChange={(e) => handleCambiarTemaPregunta(pregunta.id, e.target.value)} disabled={!unidadPregunta}>
                         <option value="">{unidadPregunta ? 'Selecciona un tema' : 'Primero elige una unidad'}</option>
                         {temasDeUnidad(unidadPregunta).map((tema) => (
-                          <option key={tema.id} value={tema.id}>{tema.nombre}</option>
+                          <option key={tema.id} value={tema.id}>{etiquetaTema(tema.nombre, tema.numero, tema.numeroUnidad)}</option>
                         ))}
                       </select>
                     </label>
@@ -988,6 +994,7 @@ export default function QuizNuevo() {
         title="Generando preguntas del quiz"
         subtitle={quizPolling.status?.progreso
           || 'Esto puede tardar unos minutos'}
+        avance={quizPolling.status?.avance}
         onCancel={quizPolling.cancel}
       />
       <Toast toast={toast} onCerrar={cerrarToast}/>

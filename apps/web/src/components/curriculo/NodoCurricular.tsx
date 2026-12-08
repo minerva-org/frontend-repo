@@ -23,6 +23,8 @@ interface Props {
   onDrop: (event: DragEvent<HTMLElement>, id: string) => void;
   setRef: (id: string, element: HTMLElement | null) => void;
   depth: number;
+  /** Número visible ("Unidad 2", "2.1"); solo unidades y temas. */
+  prefijo?: string;
   position: {
     x: number;
     y: number;
@@ -54,6 +56,7 @@ export default function NodoCurricular({
   onDrop,
   setRef,
   depth,
+  prefijo,
   position,
 }: Props) {
   const hasChildren = nodo.hijos.length > 0;
@@ -162,6 +165,9 @@ export default function NodoCurricular({
               if (editable && nodo.tipo !== 'materia') onEdit(nodo.id);
             }}
           >
+            {prefijo && (
+              <span className="curriculo-node-prefijo">{prefijo}</span>
+            )}
             {nodo.nombre}
           </span>
           {hasChildren && nodo.tipo !== 'materia' && (

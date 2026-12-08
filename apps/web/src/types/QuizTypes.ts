@@ -47,12 +47,15 @@ export interface UnidadCatalogo {
   id: string;
   nombre: string;
   idMateria: string;
+  numero?: number;
 }
 
 export interface TemaCatalogo {
   id: string;
   nombre: string;
   unidadId: string;
+  numero?: number;
+  numeroUnidad?: number;
 }
 
 export interface ConceptoCatalogo {
@@ -79,6 +82,7 @@ export interface ConceptoGrupoCatalogo {
 export interface TemaGrupoCatalogo {
   id: string;
   nombre: string;
+  numero?: number | null;
   idUnidadGrupo: string;
   idTemaOrigen?: string | null;
   activo?: boolean;
@@ -88,6 +92,7 @@ export interface TemaGrupoCatalogo {
 export interface UnidadGrupoCatalogo {
   id: string;
   nombre: string;
+  numero?: number | null;
   idMateria?: string | null;
   idGrupo?: string | null;
   idUnidadOrigen?: string | null;
@@ -201,8 +206,44 @@ export interface QuizGenerationQuestion {
   options: QuizGenerationOption[];
 }
 
+export interface QuizGenerationDistribucion {
+  unidadNumero: number | null;
+  unidad: string;
+  tema: string;
+  conceptId: string;
+  concepto: string;
+  planificadas: number;
+  generadas: number;
+}
+
+/** Cómo interpretó el servicio la solicitud y qué tanto la cumplió. */
+export interface QuizGenerationResumen {
+  solicitadas: number;
+  planificadas: number;
+  generadas: number;
+  limiteAplicado: boolean;
+  advertencias: string[];
+  distribucion: QuizGenerationDistribucion[];
+}
+
 export interface QuizGenerationResult {
   questions: QuizGenerationQuestion[];
+  resumen?: QuizGenerationResumen | null;
+}
+
+export type EtapaGeneracionQuiz =
+  | 'INTERPRETANDO'
+  | 'PLANIFICANDO'
+  | 'GENERANDO'
+  | 'VALIDANDO'
+  | 'CORRIGIENDO';
+
+/** Avance medible de una tarea por etapas. */
+export interface AvanceTarea {
+  etapa: EtapaGeneracionQuiz | string;
+  actual: number | null;
+  total: number | null;
+  advertencias: string[];
 }
 
 export interface QuizGenerationTaskStatus {
@@ -212,6 +253,7 @@ export interface QuizGenerationTaskStatus {
   progreso: string | null;
   resultado: QuizGenerationResult | null;
   error: string | null;
+  avance?: AvanceTarea | null;
 }
 
 export interface RespuestaRequest {

@@ -21,10 +21,12 @@ export interface CurriculoBackend {
   unidades: Array<{
     id: string;
     nombre: string;
+    numero?: number | null;
     activo?: boolean;
     temas?: Array<{
       id: string;
       nombre: string;
+      numero?: number | null;
       activo?: boolean;
       conceptos?: Array<{
         id: string;

@@ -888,3 +888,13 @@
     --curriculo-detail-width: 220px;
   }
 }
+
+.curriculo-node-prefijo {
+  margin-right: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 0.25rem;
+  background: rgba(13, 110, 253, 0.1);
+  color: #0a58ca;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

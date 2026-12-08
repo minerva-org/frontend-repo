@@ -25,6 +25,7 @@ import { useCurriculoCanvasPan } from './useCurriculoCanvasPan.ts';
 import { useCurriculoDraftNode } from './useCurriculoDraftNode.ts';
 import { useCurriculoCanvasState } from './useCurriculoCanvasState.ts';
 import TaskGeneratingOverlay from '../common/TaskGeneratingOverlay.tsx';
+import { numerarArbol } from '../../utils/curriculoNumeracion.ts';
 import '../../styles/CurriculoCanvas.css';
 
 type CanvasState = ReturnType<typeof useCurriculoCanvasState>;
@@ -335,6 +336,7 @@ export default function CurriculoCanvasEditor({
                   onDrop={handleDrop}
                   onDelete={setDeleteNodeId}
                   setRef={() => undefined}
+                  prefijos={numerarArbol(tree)}
                 />
               </section>
             </div>
