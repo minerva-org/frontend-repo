@@ -73,10 +73,10 @@ export default function QuizResolve() {
         const bloquearMenuContextual = (event:MouseEvent) =>{
             event.preventDefault();
         }
-        const bloquearSeleccion = (event:event) =>{
+        const bloquearSeleccion = (event: Event) =>{
             event.preventDefault();
         }
-        
+
         document.addEventListener('keydown', bloquearCopiado);
         document.addEventListener('contextmenu', bloquearMenuContextual);
         document.addEventListener('selectstart', bloquearSeleccion)
