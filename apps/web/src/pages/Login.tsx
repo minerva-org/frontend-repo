@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import logo from '../assets/logo.webp';
 import { GRUPO_PENDIENTE_KEY } from './UnirseAGrupo.tsx'
@@ -23,11 +23,13 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [modalMessage, setModalMessage] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ title: string; message: string; destacado?: boolean } | null>(null);
   const { login, isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const btnAceptar = useRef<HTMLButtonElement>(null);
+
+  const showError = (message: string) => setModal({ title: 'No se pudo iniciar sesión', message });
 
   useEffect(() => {
     if (isAuthenticated && location.pathname === '/login') {
@@ -41,10 +43,10 @@ export default function Login() {
   }, [isAuthenticated, location.pathname, navigate, role]);
 
   useEffect(() => {
-    if (modalMessage) {
+    if (modal) {
       btnAceptar.current?.focus();
     }
-  }, [modalMessage]);
+  }, [modal]);
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -52,7 +54,7 @@ export default function Login() {
     const trimmedUsername = username.trim();
 
     if (!trimmedUsername || !password.trim()) {
-      setModalMessage('Debe ingresar usuario y contraseña.');
+      showError('Debe ingresar usuario y contraseña.');
       return;
     }
 
@@ -70,7 +72,7 @@ export default function Login() {
       }
       navigate(initialDestination(loginRole), { replace: true });
     } catch (err) {
-      setModalMessage(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
+      showError(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
       setPassword('');
     } finally {
       setLoading(false);
@@ -78,7 +80,11 @@ export default function Login() {
   }
 
   function closeModal() {
-    setModalMessage(null);
+    setModal(null);
+  }
+
+  function showPasswordRecovery() {
+    setModal({ title: 'Recuperar contraseña', message: 'Comunícate con tu coordinador Asignado.', destacado: true });
   }
 
    return (
@@ -179,13 +185,19 @@ export default function Login() {
               {loading ? 'Ingresando...' : 'Iniciar sesión'}
             </button>
 
-            <NavLink to="/"  className="d-block text-center mt-3">¿Olvidaste tu contraseña?</NavLink>
+            <button
+              type="button"
+              className="btn btn-link d-block mx-auto mt-3"
+              onClick={showPasswordRecovery}
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
           </form>
         </section>
 
       </article>
 
-      {modalMessage && (
+      {modal && (
         <>
           <article
             className="modal d-block"
@@ -198,12 +210,12 @@ export default function Login() {
               <article className="modal-content shadow rounded-4">
                 <article className="modal-header bg-primary text-light">
                   <h2 className="modal-title fs-5 fw-bold text-center" id="login-error-title">
-                    No se pudo iniciar sesión
+                    {modal.title}
                   </h2>
                 </article>
 
-                <article className="modal-body">
-                  <p className="mb-0">{modalMessage}</p>
+                <article className={`modal-body${modal.destacado ? ' text-center fs-4 py-4' : ''}`}>
+                  <p className="mb-0">{modal.message}</p>
                 </article>
 
                 <article className="modal-footer">

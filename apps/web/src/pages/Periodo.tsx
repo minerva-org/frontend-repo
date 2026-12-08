@@ -8,6 +8,7 @@ import {
   obtenerPeriodoActual,
   desactivarPeriodo,
   actualizarPeriodo,
+  eliminarPeriodo,
 } from '../services/periodoService';
 
 import type {
@@ -111,6 +112,8 @@ export default function Periodos() {
 
   const [procesando, setProcesando] = useState(false);
 
+  const [periodoEliminando, setPeriodoEliminando] = useState<Periodo | null>(null);
+  const [eliminando, setEliminando] = useState(false);
   const hoy = obtenerFechaLocal();
   const año = formulario.curso;
 
@@ -275,6 +278,25 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
     setGuardandoEdicion(false);
   }
 }
+
+  async function confirmarEliminacion() {
+    if (!periodoEliminando) return;
+
+    try {
+      setEliminando(true);
+      await eliminarPeriodo(periodoEliminando.id);
+      setPeriodos((actuales) => actuales.filter((periodo) => periodo.id !== periodoEliminando.id));
+      setToast({ mensaje: 'Periodo Eliminado Exitosamente', tipo: 'exito' });
+    } catch (error: unknown) {
+      setToast({
+        mensaje: obtenerMensajeError(error, 'No fue posible eliminar el periodo.'),
+        tipo: 'error',
+      });
+    } finally {
+      setEliminando(false);
+      setPeriodoEliminando(null);
+    }
+  }
 
   async function manejarDesactivacion() {
     try {
@@ -473,15 +495,26 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
                         </td>
                         <td className="text-center">
                           {periodo.fechaInicio && hoy < periodo.fechaInicio && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-primary"
-                              title="Editar fechas"
-                              aria-label={`Editar fechas de ${periodo.descripcion} ${periodo.curso}`}
-                              onClick={() => abrirModalEdicion(periodo)}
-                            >
-                              <i className="bi bi-pencil"></i>
-                            </button>
+                            <article className="d-inline-flex gap-2">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                title="Editar fechas"
+                                aria-label={`Editar fechas de ${periodo.descripcion} ${periodo.curso}`}
+                                onClick={() => abrirModalEdicion(periodo)}
+                              >
+                                <i className="bi bi-pencil"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                title="Eliminar periodo"
+                                aria-label={`Eliminar ${periodo.descripcion} ${periodo.curso}`}
+                                onClick={() => setPeriodoEliminando(periodo)}
+                              >
+                                <i className="bi bi-trash"></i>
+                              </button>
+                            </article>
                           )}
                         </td>
 
@@ -501,6 +534,55 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
           </article>
         )}
       </section>
+
+      {/* Confirmación de eliminación */}
+      {periodoEliminando && (
+        <>
+          <article
+            className="modal fade show d-block"
+            tabIndex={-1}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="tituloEliminar"
+          >
+            <article className="modal-dialog modal-dialog-centered">
+              <article className="modal-content border-0 shadow">
+                <article className="modal-header text-white" style={{ backgroundColor: '#b42318' }}>
+                  <h5 className="modal-title fw-bold text-white" id="tituloEliminar">
+                    Eliminar periodo
+                  </h5>
+                </article>
+                <article className="modal-body">
+                  <p className="mb-0">
+                    ¿Deseas eliminar el periodo{' '}
+                    <strong>{periodoEliminando.descripcion} {periodoEliminando.curso}</strong>?
+                    Esta acción no se puede deshacer.
+                  </p>
+                </article>
+                <article className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setPeriodoEliminando(null)}
+                    disabled={eliminando}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => void confirmarEliminacion()}
+                    disabled={eliminando}
+                  >
+                    {eliminando ? 'Eliminando...' : 'Eliminar'}
+                  </button>
+                </article>
+              </article>
+            </article>
+          </article>
+          <article className="modal-backdrop fade show"></article>
+        </>
+      )}
 
       {/* Modal de creación */}
       {mostrarModal && (

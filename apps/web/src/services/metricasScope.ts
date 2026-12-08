@@ -18,6 +18,6 @@ export function scopeMetricas(role: string | null | undefined): ScopeMetricas {
     case 'coordinador':
       return { titulo: TITULO_METRICAS_PLANTEL, asistente: 'PLANTEL' };
     default:
-      return { titulo: 'Mis métricas' };
+      return { titulo: TITULO_METRICAS_PLANTEL };
   }
 }

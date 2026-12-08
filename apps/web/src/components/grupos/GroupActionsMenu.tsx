@@ -1,4 +1,4 @@
-import GroupMenuActionButton from './GroupMenuActionButton.tsx';
+import GroupIconButton from './GroupIconButton.tsx';
 
 export interface GroupActionsMenuGroup {
   id: string;
@@ -7,9 +7,8 @@ export interface GroupActionsMenuGroup {
 
 interface GroupActionsMenuProps<T extends GroupActionsMenuGroup> {
   group: T;
-  isOpen: boolean;
-  onToggle: (groupId: string | null) => void;
   onView: (groupId: string) => void;
+  onEdit?: (group: T) => void;
   onArchive?: (group: T) => void;
   onReactivate?: (groupId: string) => void;
   archived?: boolean;
@@ -17,68 +16,31 @@ interface GroupActionsMenuProps<T extends GroupActionsMenuGroup> {
 
 export default function GroupActionsMenu<T extends GroupActionsMenuGroup>({
   group,
-  isOpen,
-  onToggle,
   onView,
+  onEdit,
   onArchive,
   onReactivate,
   archived = false,
 }: GroupActionsMenuProps<T>) {
   return (
-    <article className="groups-action-menu">
-      <button
-        className="groups-link-button groups-menu-toggle"
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle(isOpen ? null : group.id);
-        }}
-        aria-expanded={isOpen}
-        aria-label={`Opciones para ${group.nombre}`}
-      >
-        <i className="bi bi-list"></i> Opciones
-      </button>
-
-      {isOpen && (
-        <article
-          className="groups-menu-panel"
-          role="menu"
-          aria-label={`Acciones para ${group.nombre}`}
-          onClick={(event) => event.stopPropagation()}
-        >
-          
-
-          {archived ? (
-            <GroupMenuActionButton
-              label="Reactivar"
-              icon="bi-arrow-counterclockwise"
-              onClick={() => {
-                onToggle(null);
-                onReactivate?.(group.id);
-              }}
-            />
-          ) : (
-            <>
-            <GroupMenuActionButton
-            label="Ver"
-            icon="bi-eye"
-            onClick={() => {
-              onToggle(null);
-              onView(group.id);
-            }}
+    <article className="groups-action-menu" role="group" aria-label={`Acciones para ${group.nombre}`}>
+      {archived ? (
+        <GroupIconButton
+          label="Reactivar"
+          icon="bi-arrow-counterclockwise"
+          onClick={() => onReactivate?.(group.id)}
+        />
+      ) : (
+        <>
+          <GroupIconButton label="Ver" icon="bi-eye" onClick={() => onView(group.id)} />
+          <GroupIconButton label="Editar" icon="bi-pencil" variant="primary" onClick={() => onEdit?.(group)} />
+          <GroupIconButton
+            label="Archivar"
+            icon="bi-archive"
+            variant="danger"
+            onClick={() => onArchive?.(group)}
           />
-            <GroupMenuActionButton
-              label="Archivar"
-              icon="bi-archive"
-              variant="danger"
-              onClick={() => {
-                onToggle(null);
-                onArchive?.(group);
-              }}
-            />
-            </>
-          )}
-        </article>
+        </>
       )}
     </article>
   );
