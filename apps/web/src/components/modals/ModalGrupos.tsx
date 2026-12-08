@@ -141,27 +141,20 @@ export default function CreateGroupModal({
       return;
     }
 
-    if (!docenteId) {
-      setError('Selecciona un docente para el grupo.');
-      return;
-    }
+    const docenteSeleccionado = docenteId
+      ? docentes.find((docente) => docente.id === docenteId)
+      : undefined;
 
-
-
-    const docenteSeleccionado = docentes.find(
-      (docente) => docente.id === docenteId,
-    );
-
-    if (!docenteSeleccionado){
-      setError('El docente seleccionado no es válido.')
+    if (docenteId && !docenteSeleccionado) {
+      setError('El docente seleccionado no es válido.');
       return;
     }
 
     const payload: NewGroupData = {
       grupo: materia[0],
       claveGrupo: claveGrupo.trim(),
-      docente: `${docenteSeleccionado.nombre} ${docenteSeleccionado.apellidoPaterno}`,
-      docenteId,
+      docente: docenteSeleccionado ? `${docenteSeleccionado.nombre} ${docenteSeleccionado.apellidoPaterno}` : '',
+      docenteId: docenteSeleccionado?.id ?? '',
       materia: materia[0],
       materiaId: materiaSeleccionada.id,
       alumnosIds: [],
@@ -234,9 +227,8 @@ export default function CreateGroupModal({
               className="create-group-input"
               value={docenteId}
               onChange={(event) => setDocenteId(event.target.value)}
-              required
             >
-              <option value="">Selecciona un docente</option>
+              <option value="">Sin docente asignado</option>
 
               {docentes.map((docente) => (
                 <option key={docente.id} value={docente.id}>
