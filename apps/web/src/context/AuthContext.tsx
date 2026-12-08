@@ -68,7 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(usernameInput: string, password: string) {
     const data = await loginService(usernameInput, password);
-    console.log('Respuesta del login:', data);
 
     const nextRole = data.role;
 
