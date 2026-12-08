@@ -202,3 +202,48 @@ export function invalidCurriculoAssociationMessage(
   }
   return `El nodo ${dragged.nombre || dragged.tipo} no puede asociarse a ${target.nombre || target.tipo}.`;
 }
+
+export type NivelCobertura = 'completa' | 'parcial' | 'ninguna' | 'sin_subtemas';
+
+export interface CoberturaContenido {
+  /** Subtemas (hojas) del nodo que tienen al menos un contenido. */
+  conContenido: number;
+  /** Subtemas (hojas) bajo el nodo; un subtema se cuenta a sí mismo. */
+  total: number;
+  nivel: NivelCobertura;
+}
+
+/** Cuántos subtemas bajo un nodo tienen contenido relacionado. */
+export function coberturaContenidoCurriculo(node: NodoCurricular): CoberturaContenido {
+  let conContenido = 0;
+  let total = 0;
+  const visitar = (current: NodoCurricular) => {
+    if (current.tipo === 'concepto') {
+      total += 1;
+      if ((current.contenido ?? []).length > 0) conContenido += 1;
+      return;
+    }
+    (current.hijos ?? []).forEach(visitar);
+  };
+  visitar(node);
+  const nivel: NivelCobertura = total === 0
+    ? 'sin_subtemas'
+    : conContenido === total
+      ? 'completa'
+      : conContenido === 0
+        ? 'ninguna'
+        : 'parcial';
+  return { conContenido, total, nivel };
+}
+
+/** Texto para el indicador: "3 de 5 subtemas con contenido", "Con contenido", etc. */
+export function descripcionCobertura(
+  node: NodoCurricular,
+  cobertura: CoberturaContenido = coberturaContenidoCurriculo(node),
+): string {
+  if (node.tipo === 'concepto') {
+    return cobertura.conContenido > 0 ? 'Con contenido' : 'Sin contenido';
+  }
+  if (cobertura.total === 0) return 'Sin subtemas';
+  return `${cobertura.conContenido} de ${cobertura.total} subtemas con contenido`;
+}

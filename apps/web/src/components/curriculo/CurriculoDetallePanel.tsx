@@ -4,6 +4,8 @@ import { nodeIcon } from './NodoCurricular.tsx';
 import {
   findCurriculoNode,
   findCurriculoParent,
+  coberturaContenidoCurriculo,
+  descripcionCobertura,
   hasUnsavedCurriculoChanges,
   isUnsavedCurriculoContent,
 } from './CurriculoCanvasOperations.ts';
@@ -15,9 +17,33 @@ interface ChildLinkProps {
   node: NodoCurricular;
   onClick: () => void;
   showArrow?: boolean;
+  mostrarCobertura?: boolean;
 }
 
-function ChildLink({ node, onClick, showArrow = false }: ChildLinkProps) {
+/** Punto a la izquierda: qué tanto de lo que hay debajo del nodo tiene contenido. */
+function IndicadorCobertura({ node }: { node: NodoCurricular }) {
+  const cobertura = coberturaContenidoCurriculo(node);
+  const descripcion = descripcionCobertura(node, cobertura);
+  return (
+    <span
+      className={`curriculo-child-cobertura cobertura-${cobertura.nivel}`}
+      title={descripcion}
+      role="img"
+      aria-label={descripcion}
+      data-testid="cobertura-contenido"
+    />
+  );
+}
+
+function ChildLink({
+  node,
+  onClick,
+  showArrow = false,
+  mostrarCobertura = true,
+}: ChildLinkProps) {
+  const cobertura = mostrarCobertura && node.tipo !== 'concepto'
+    ? coberturaContenidoCurriculo(node)
+    : null;
   return (
     <button
       type="button"
@@ -26,8 +52,14 @@ function ChildLink({ node, onClick, showArrow = false }: ChildLinkProps) {
         .join(' ')}
       onClick={onClick}
     >
+      {mostrarCobertura && <IndicadorCobertura node={node} />}
       <i className={`bi ${nodeIcon(node.tipo)} me-2`} />
-      {node.nombre}
+      <span className="curriculo-child-name">{node.nombre}</span>
+      {cobertura && cobertura.total > 0 && (
+        <small className="curriculo-child-conteo" aria-hidden="true">
+          {cobertura.conContenido}/{cobertura.total}
+        </small>
+      )}
       {showArrow && (
         <i className="bi bi-chevron-right curriculo-child-arrow" />
       )}
@@ -50,6 +82,11 @@ interface Props {
   onAddContent: (conceptoId: string) => void;
   onDelete: (id: string) => void;
   onSelectNode: (id: string) => void;
+  /**
+   * Indicador de contenido en la lista de hijos. Se oculta donde el contenido
+   * no aplica (estructura de la materia: el contenido se agrega por grupo).
+   */
+  mostrarCobertura?: boolean;
 }
 
 export default function CurriculoDetallePanel({
@@ -67,6 +104,7 @@ export default function CurriculoDetallePanel({
   onAddContent,
   onDelete,
   onSelectNode,
+  mostrarCobertura = true,
 }: Props) {
   const [tab, setTab] = useState<'arbol' | 'buscar'>('arbol');
   const [drillPath, setDrillPath] = useState<string[]>([]);
@@ -163,6 +201,7 @@ export default function CurriculoDetallePanel({
                     <ChildLink
                       key={item.id}
                       node={item}
+                      mostrarCobertura={mostrarCobertura}
                       onClick={() => {
                         setTab('arbol');
                         onSelectNode(item.id);
@@ -207,6 +246,7 @@ export default function CurriculoDetallePanel({
             <ChildLink
               key={child.id}
               node={child}
+              mostrarCobertura={mostrarCobertura}
               showArrow
               onClick={() => seleccionarDrill(child)}
             />
@@ -380,6 +420,7 @@ export default function CurriculoDetallePanel({
                   <ChildLink
                     key={child.id}
                     node={child}
+                    mostrarCobertura={mostrarCobertura}
                     onClick={() => onSelectNode(child.id)}
                   />
                 ))

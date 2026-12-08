@@ -898,3 +898,49 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* Indicador de contenido a la izquierda de cada hijo en el panel de estructura */
+.curriculo-child-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.curriculo-child-cobertura {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 2px solid #9aa2a7;
+  background: transparent;
+}
+
+/* Todos los subtemas con contenido */
+.curriculo-child-cobertura.cobertura-completa {
+  border-color: #4c78a8;
+  background: #4c78a8;
+}
+
+/* Algunos subtemas con contenido: medio punto */
+.curriculo-child-cobertura.cobertura-parcial {
+  border-color: #4c78a8;
+  background: linear-gradient(90deg, #4c78a8 50%, transparent 50%);
+}
+
+/* Ningún subtema con contenido */
+.curriculo-child-cobertura.cobertura-ninguna {
+  border-color: #9aa2a7;
+}
+
+/* Sin subtemas debajo */
+.curriculo-child-cobertura.cobertura-sin_subtemas {
+  border-style: dashed;
+  border-color: #c3c9cd;
+}
+
+.curriculo-child-conteo {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  color: #667085;
+  font-variant-numeric: tabular-nums;
+}

@@ -540,6 +540,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             selected={selected}
             puedeEditar
             puedeAgregarContenido={false}
+            mostrarCobertura={false}
             editingContentId={null}
             editingContentText=""
             estadoConcepto={() => 'sin_contenido'}
