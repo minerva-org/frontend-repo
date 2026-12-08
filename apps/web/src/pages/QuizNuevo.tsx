@@ -8,6 +8,8 @@ import Toast, { type ToastData } from '../components/common/Toast.tsx';
 import { apiClient } from '../services/ApiClient';
 import '../styles/QuizNuevo.css';
 import { conceptosConContenido, mapearCurriculoQuiz } from '../utils/quizCurriculo';
+import { esPromptFueraDeAlcance, mensajeAdvertenciaQuiz } from '../utils/quizResumen';
+import { etiquetaTema, etiquetaUnidad } from '../utils/curriculoNumeracion';
 import { useTaskPolling } from '../hooks/useTaskPolling';
 import {
   createQuizGenerationTask,
@@ -86,6 +88,8 @@ export default function QuizNuevo() {
   const [horaCierre, setHoraCierre] = useState('');
   const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Respuesta del filtro de alcance: orienta sobre lo que puede hacer el agente (no es un error).
+  const [orientacionPrompt, setOrientacionPrompt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [quizCargado, setQuizCargado] = useState(false);
   const [preguntasEliminadas, setPreguntasEliminadas] = useState<{preguntaId:string; quizXPreguntaId?:string}[]>([]);
@@ -155,10 +159,14 @@ export default function QuizNuevo() {
 
   useEffect(() => {
     if (quizPolling.status?.estado === 'ERROR') {
-      setError(
-        quizPolling.status.error
-        || 'No se pudieron generar las preguntas.',
-      );
+      if (esPromptFueraDeAlcance(quizPolling.status)) {
+        setOrientacionPrompt(quizPolling.status.error);
+      } else {
+        setError(
+          quizPolling.status.error
+          || 'No se pudieron generar las preguntas.',
+        );
+      }
       quizPolling.reset();
     }
     if (quizPolling.status?.estado !== 'COMPLETADA') return;
@@ -225,6 +233,10 @@ export default function QuizNuevo() {
       };
     });
     setPreguntas(generated);
+    const advertencia = mensajeAdvertenciaQuiz(resultado.resumen);
+    if (advertencia) {
+      setToast({ mensaje: advertencia, tipo: 'advertencia' });
+    }
     quizPolling.reset();
   }, [quizPolling.status]);
 
@@ -386,6 +398,7 @@ export default function QuizNuevo() {
     }
 
     setError(null);
+    setOrientacionPrompt(null);
     quizPolling.begin();
     try {
       const tareaId = await createQuizGenerationTask(code, {
@@ -866,7 +879,10 @@ export default function QuizNuevo() {
                 rows={3}
                 value={quizPrompt}
                 disabled={!hayConceptosConContenido}
-                onChange={(event) => setQuizPrompt(event.target.value)}
+                onChange={(event) => {
+                  setQuizPrompt(event.target.value);
+                  setOrientacionPrompt(null);
+                }}
                 placeholder="Ejemplo: Haz énfasis en algoritmos de búsqueda y dificultad intermedia."
               />
             </label>
@@ -885,6 +901,12 @@ export default function QuizNuevo() {
                 ? 'Generando preguntas...'
                 : 'Generar preguntas y respuestas'}
             </button>
+            {orientacionPrompt && (
+              <div className="alert alert-info d-flex align-items-start gap-2 mb-0 qn-ai-orientacion" role="status">
+                <i className="bi bi-info-circle-fill mt-1"></i>
+                <div>{orientacionPrompt}</div>
+              </div>
+            )}
             <small className="qn-ai-legend">
               {hayConceptosConContenido
                 ? 'Solo se generarán preguntas para subtemas que tengan contenido relacionado.'
@@ -911,7 +933,7 @@ export default function QuizNuevo() {
                       <select className="qn-input" value={unidadPregunta} onChange={(e) => handleCambiarUnidadPregunta(pregunta.id, e.target.value)}>
                         <option value="">Selecciona una unidad</option>
                         {unidades.map((unidad) => (
-                          <option key={unidad.id} value={unidad.id}>{unidad.nombre}</option>
+                          <option key={unidad.id} value={unidad.id}>{etiquetaUnidad(unidad.nombre, unidad.numero)}</option>
                         ))}
                       </select>
                     </label>
@@ -920,7 +942,7 @@ export default function QuizNuevo() {
                       <select className="qn-input" value={temaPregunta} onChange={(e) => handleCambiarTemaPregunta(pregunta.id, e.target.value)} disabled={!unidadPregunta}>
                         <option value="">{unidadPregunta ? 'Selecciona un tema' : 'Primero elige una unidad'}</option>
                         {temasDeUnidad(unidadPregunta).map((tema) => (
-                          <option key={tema.id} value={tema.id}>{tema.nombre}</option>
+                          <option key={tema.id} value={tema.id}>{etiquetaTema(tema.nombre, tema.numero, tema.numeroUnidad)}</option>
                         ))}
                       </select>
                     </label>
@@ -988,6 +1010,7 @@ export default function QuizNuevo() {
         title="Generando preguntas del quiz"
         subtitle={quizPolling.status?.progreso
           || 'Esto puede tardar unos minutos'}
+        avance={quizPolling.status?.avance}
         onCancel={quizPolling.cancel}
       />
       <Toast toast={toast} onCerrar={cerrarToast}/>

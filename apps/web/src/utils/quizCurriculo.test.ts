@@ -77,11 +77,14 @@ describe('mapearCurriculoQuiz', () => {
       id: 'UG-1',
       nombre: 'Unidad',
       idMateria: 'MAT-1',
+      numero: 1,
     }]);
     expect(result.temas[0]).toEqual({
       id: 'TG-1',
       nombre: 'Tema',
       unidadId: 'UG-1',
+      numero: 1,
+      numeroUnidad: 1,
     });
     expect(result.conceptos[0]).toEqual({
       id: 'CG-1',

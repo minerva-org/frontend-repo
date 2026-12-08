@@ -238,6 +238,10 @@
 
 }
 
+.qn-ai-orientacion {
+  grid-column: 1 / -1;
+}
+
 .qn-ai-legend {
   grid-column: 1 / -1;
   color: var(--qn-texto-suave);

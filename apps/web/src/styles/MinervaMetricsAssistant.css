@@ -155,3 +155,75 @@
     bottom: 5.75rem;
   }
 }
+
+/* Respuestas de Minerva en markdown (react-markdown): el formato lo dan los elementos. */
+.minerva-message-assistant {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.minerva-message-assistant > * + * {
+  margin-top: 0.5rem;
+}
+
+/* En el chat los encabezados son subtítulos, no títulos de página. */
+.minerva-message-assistant :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.minerva-message-assistant ul,
+.minerva-message-assistant ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.minerva-message-assistant li + li {
+  margin-top: 0.2rem;
+}
+
+.minerva-message-assistant code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: rgba(23, 50, 77, 0.08);
+  font-size: 0.85em;
+}
+
+.minerva-message-assistant pre {
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  background: rgba(23, 50, 77, 0.08);
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+.minerva-message-assistant pre code {
+  padding: 0;
+  background: none;
+}
+
+.minerva-message-assistant blockquote {
+  margin: 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--ar-azul);
+  color: var(--seige-texto-secundario);
+}
+
+/* Tablas anchas: scroll horizontal dentro de la burbuja. */
+.minerva-message-assistant table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.minerva-message-assistant :is(th, td) {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(23, 50, 77, 0.15);
+}
+
+.minerva-message-assistant hr {
+  margin: 0.5rem 0;
+}

@@ -10,23 +10,31 @@ export function mapearCurriculoQuiz(curriculo: CurriculoGrupoCatalogo): {
   temas: TemaCatalogo[];
   conceptos: ConceptoCatalogo[];
 } {
-  const unidades: UnidadCatalogo[] = (curriculo.unidades ?? [])
-    .filter((unidad) => unidad.activo !== false)
+  const unidadesActivas = (curriculo.unidades ?? [])
+    .filter((unidad) => unidad.activo !== false);
+  // El backend envía `numero`; si falta, la posición en la lista ordenada lo sustituye.
+  const numeroDeUnidad = new Map(
+    unidadesActivas.map((unidad, index) => [unidad.id, unidad.numero ?? index + 1]),
+  );
+
+  const unidades: UnidadCatalogo[] = unidadesActivas
     .map((unidad) => ({
       id: unidad.id,
       nombre: unidad.nombre,
       idMateria: unidad.idMateria ?? curriculo.idGrupo,
+      numero: numeroDeUnidad.get(unidad.id),
     }));
 
-  const temas: TemaCatalogo[] = (curriculo.unidades ?? [])
-    .filter((unidad) => unidad.activo !== false)
+  const temas: TemaCatalogo[] = unidadesActivas
     .flatMap((unidad) =>
       (unidad.temas ?? [])
         .filter((tema) => tema.activo !== false)
-        .map((tema) => ({
+        .map((tema, index) => ({
           id: tema.id,
           nombre: tema.nombre,
           unidadId: unidad.id,
+          numero: tema.numero ?? index + 1,
+          numeroUnidad: numeroDeUnidad.get(unidad.id),
         })),
     );
 

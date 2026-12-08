@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NodoCurricular } from '../../types/CurriculoCanvasTypes.ts';
 import {
+  coberturaContenidoCurriculo,
+  descripcionCobertura,
   hasUnsavedCurriculoChanges,
   isUnsavedCurriculoContent,
 } from './CurriculoCanvasOperations.ts';
@@ -79,5 +81,27 @@ describe('isUnsavedCurriculoContent', () => {
     expect(isUnsavedCurriculoContent(content('C-1', 'nuevo'))).toBe(true);
     expect(isUnsavedCurriculoContent(content('C-1', 'modificado'))).toBe(true);
     expect(isUnsavedCurriculoContent(content('TEMP-1'))).toBe(true);
+  });
+});
+
+describe('coberturaContenidoCurriculo', () => {
+  // Input: solo CON-1 tiene contenido (TEM-1 tiene CON-1 y CON-2).
+  // Resultado esperado: el tema es parcial, la unidad 1 cuenta 1 de 3 y la unidad 2 no tiene.
+  it('cuenta los subtemas con contenido bajo cada nodo', () => {
+    const tree = buildTree({ contenido: [content('C1')] });
+    expect(coberturaContenidoCurriculo(find(tree, 'TEM-1')))
+      .toEqual({ conContenido: 1, total: 2, nivel: 'parcial' });
+    expect(coberturaContenidoCurriculo(find(tree, 'UNI-1')))
+      .toEqual({ conContenido: 1, total: 3, nivel: 'parcial' });
+    expect(coberturaContenidoCurriculo(find(tree, 'UNI-2')).nivel).toBe('ninguna');
+    expect(coberturaContenidoCurriculo(find(tree, 'CON-1')).nivel).toBe('completa');
+    expect(descripcionCobertura(find(tree, 'UNI-1'))).toBe('1 de 3 subtemas con contenido');
+    expect(descripcionCobertura(find(tree, 'CON-2'))).toBe('Sin contenido');
+  });
+
+  it('distingue un nodo sin subtemas', () => {
+    const vacio = node('UNI-X', 'unidad');
+    expect(coberturaContenidoCurriculo(vacio).nivel).toBe('sin_subtemas');
+    expect(descripcionCobertura(vacio)).toBe('Sin subtemas');
   });
 });

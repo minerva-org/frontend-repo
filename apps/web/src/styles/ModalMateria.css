@@ -1,7 +1,8 @@
 .mm-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  /* Nivel de modal de Bootstrap: debe quedar sobre .sticky-top (1020) del header de la página. */
+  z-index: 1055;
   display: flex;
   align-items: center;
   justify-content: center;
