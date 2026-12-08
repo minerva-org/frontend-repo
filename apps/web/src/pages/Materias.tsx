@@ -298,7 +298,6 @@ return (
       </header>
 
       <main className="container-xl d-flex flex-column gap-3 py-4">
-        {/* Encabezado */}
         <section
           className="p-4 text-white rounded-3"
           style={{
@@ -315,7 +314,6 @@ return (
           </p>
         </section>
 
-        {/* Búsqueda y acciones */}
         <section className="d-flex flex-column flex-md-row align-items-md-center gap-3">
           <article className="position-relative flex-grow-1">
             <i
@@ -345,7 +343,6 @@ return (
           )}
         </section>
 
-        {/* Tabla */}
         <section className="card bg-white border shadow-sm overflow-hidden">
           {error && (
             <article
@@ -550,7 +547,6 @@ return (
         </section>
       </main>
 
-      {/* Modal de creación o edición */}
       {modal && (
         <ModalMateria
           key={modal.tipo === 'editar' ? modal.materia.id : 'nueva'}
@@ -560,7 +556,6 @@ return (
         />
       )}
 
-      {/* Confirmación de desactivación */}
       {confirmDeactivate &&
         createPortal(
           <article
