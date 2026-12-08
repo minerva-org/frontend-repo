@@ -197,52 +197,77 @@ export default function Materias() {
 
   async function handleDeactivate(materia: Materia) {
     try {
-      const plantelQuery = role === 'directorPlantel' || role === 'coordinador'
-        ? `?plantelId=${encodeURIComponent(selectedPlantel?.id ?? '')}`
-        : '';
-      const response = await apiClient.patch<Materia>(
-        `/api/materias/${materia.id}${plantelQuery}`,
-        { activo: false },
+      const response = await apiClient.patch(
+        `/api/materias/${materia.id}/estado`,
+        null,
+        {
+          params: {
+            estado: false,
+          },
+        },
       );
 
       setMaterias((prev) =>
         prev.map((item) =>
           item.id === materia.id
-            ? { ...item, ...response.data, activo: false }
+            ? { ...item, activo: false }
             : item,
         ),
       );
 
       setConfirmDeactivate(null);
+
       setToast({
-        mensaje:'Materia desactivada correctamente.',
-        tipo:'exito'});
+        mensaje: 'Materia desactivada correctamente.',
+        tipo: 'exito',
+      });
     } catch (err) {
-      setError(extractErrorMessage(err, 'No se pudo desactivar la materia.'));
+      const message = extractErrorMessage(
+        err,
+        'No se pudo desactivar la materia.',
+      );
+
+      setToast({
+        mensaje: message,
+        tipo: 'error',
+      });
     }
   }
 
   async function handleActivate(materia: Materia) {
     try {
-      const plantelQuery = role === 'directorPlantel' || role === 'coordinador'
-        ? `?plantelId=${encodeURIComponent(selectedPlantel?.id ?? '')}`
-        : '';
-      await apiClient.patch(`/api/materias/${materia.id}${plantelQuery}`, {
-        activo: true,
+      await apiClient.patch(
+        `/api/materias/${materia.id}/estado`,
+        null,
+        {
+          params: {
+            estado: true,
+          },
+        },
+      );
+
+      setMaterias((prev) =>
+        prev.map((item) =>
+          item.id === materia.id
+            ? { ...item, activo: true }
+            : item,
+        ),
+      );
+
+      setToast({
+        mensaje: 'Materia reactivada correctamente.',
+        tipo: 'exito',
       });
-
-      setConfirmDeactivate(null);
-      setToast({
-        mensaje:'Materia reactivada correctamente.',
-        tipo:'exito'});
-
-      await loadMaterias();
     } catch (err) {
-      const message = extractErrorMessage(err, 'No se pudo reactivar la materia.');
+      const message = extractErrorMessage(
+        err,
+        'No se pudo reactivar la materia.',
+      );
+
       setToast({
-         mensaje:message,
-          tipo:'error'});
-      setError(message);
+        mensaje: message,
+        tipo: 'error',
+      });
     }
   }
 
