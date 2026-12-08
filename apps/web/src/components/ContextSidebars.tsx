@@ -6,44 +6,13 @@ import { fetchPersonaActual } from '../services/personaService';
 import { fetchMisGrupos } from '../services/grupoService';
 import { contextSidebarConfigByRole } from '../services/sidebarConfig';
 import type { GrupoBackend } from '../types/GrupoTypes';
+import PlantelesAcordeon from './PlantelesAcordeon';
 import '../styles/ContextSidebars.css';
 
-interface PlantelOption {
-  id: number;
-  nombre: string;
-  activo: boolean;
-}
-
 export default function ContextSidebars() {
-  const { role, email, user, selectedPlantel, setSelectedPlantel } = useAuth();
-  const [planteles, setPlanteles] = useState<PlantelOption[]>([]);
+  const { role, email, user } = useAuth();
   const [gruposActivos, setGruposActivos] = useState<GrupoBackend[]>([]);
-  const [contextPlantel, setContextPlantel] = useState<{ id: number; nombre: string } | null>(null);
   const contextConfig = role ? contextSidebarConfigByRole[role] : undefined;
-
-  useEffect(() => {
-    if (contextConfig?.mode !== 'planteles') {
-      return;
-    }
-
-    let active = true;
-
-    async function loadPlanteles() {
-      try {
-        const response = await apiClient.get<PlantelOption[]>('/api/planteles');
-        if (active) {
-          setPlanteles((response.data ?? []).filter((plantel) => plantel.activo !== false));
-        }
-      } catch {
-        if (active) setPlanteles([]);
-      }
-    }
-
-    void loadPlanteles();
-    return () => {
-      active = false;
-    };
-  }, [contextConfig?.mode]);
 
   useEffect(() => {
     if (contextConfig?.mode !== 'activeGroups') {
@@ -83,71 +52,14 @@ export default function ContextSidebars() {
     };
   }, [contextConfig?.mode, role, email, user?.id, user?.personaId]);
 
-  useEffect(() => {
-    function handleClickFuera(event: MouseEvent) {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest('.context-sidebar')) return;
-      if (contextConfig?.mode === 'planteles') {
-        setContextPlantel(null);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickFuera);
-    return () => document.removeEventListener('mousedown', handleClickFuera);
-  }, [contextConfig?.mode]);
-
   if (contextConfig?.mode === 'planteles') {
     return (
       <aside className="context-sidebars" aria-label="Contexto de planteles">
-        {contextPlantel && (
-          <aside className="context-sidebar context-sidebar-detail" aria-label={`Opciones de ${contextPlantel.nombre}`}>
-            <header className="context-sidebar-header">
-              <span>{contextPlantel.nombre}</span>
-            </header>
-            <nav className="context-sidebar-list">
-              {(contextConfig.detailItems ?? []).map((item) => {
-                const to = item.to.replace('{plantelId}', String(contextPlantel.id));
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={to}
-                    end={item.end}
-                    onClick={() => setSelectedPlantel(contextPlantel)}
-                    className={({ isActive }) =>
-                      `context-sidebar-item ${isActive && selectedPlantel?.id === contextPlantel.id ? 'active' : ''}`
-                    }
-                  >
-                    <i className={`bi ${item.icon}`}></i>
-                    <span>{item.label}</span>
-                  </NavLink>
-                );
-              })}
-            </nav>
-          </aside>
-        )}
         <aside className="context-sidebar context-sidebar-planteles" aria-label="Planteles">
           <header className="context-sidebar-header">
             <span>{contextConfig.title}</span>
           </header>
-          <nav className="context-sidebar-list">
-            {planteles.map((plantel) => (
-              <button
-                key={plantel.id}
-                type="button"
-                className={`context-sidebar-item ${contextPlantel?.id === plantel.id ? 'active' : ''}`}
-                onClick={() => {
-                  setContextPlantel(contextPlantel?.id === plantel.id
-                    ? null
-                    : { id: plantel.id, nombre: plantel.nombre });
-                }}
-                aria-current={contextPlantel?.id === plantel.id ? 'true' : undefined}
-              >
-                <i className="bi bi-building"></i>
-                <span>{plantel.nombre}</span>
-              </button>
-            ))}
-          </nav>
+          <PlantelesAcordeon detailItems={contextConfig.detailItems ?? []} idPrefix="context" />
         </aside>
       </aside>
     );
