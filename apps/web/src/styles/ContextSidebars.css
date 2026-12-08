@@ -26,31 +26,6 @@
   width: 11rem;
 }
 
-.context-sidebar-detail {
-  width: 10rem;
-  background: #355971;
-  border-right: 1px solid color-mix(in srgb, white 18%, transparent);
-  transform-origin: right center;
-  animation: context-detail-enter 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes context-detail-enter {
-  from {
-    opacity: 0;
-    transform: translateX(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .context-sidebar-detail {
-    animation: none;
-  }
-}
-
 .context-sidebar-header {
   display: flex;
   align-items: center;
@@ -140,14 +115,117 @@
   .context-sidebar-planteles {
     width: 10.5rem;
   }
-
-  .context-sidebar-detail {
-    width: 9.5rem;
-  }
 }
 
 @media (max-width: 900px) {
   .context-sidebars {
     display: none;
+  }
+}
+
+/* Planteles como acordeón: las opciones se despliegan bajo el nombre. */
+.context-sidebar-planteles {
+  display: flex;
+  flex-direction: column;
+}
+
+.context-sidebar-planteles .context-sidebar-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.context-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.context-sidebar-toggle {
+  justify-content: flex-start;
+}
+
+.context-sidebar-toggle span {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.context-sidebar-chevron {
+  font-size: 0.75rem !important;
+  opacity: 0.8;
+  transition: transform 0.18s ease;
+}
+
+.context-sidebar-group.is-expanded > .context-sidebar-toggle {
+  background: color-mix(in srgb, var(--ar-azul) 35%, transparent);
+  opacity: 1;
+}
+
+.context-sidebar-group.is-expanded .context-sidebar-chevron {
+  transform: rotate(180deg);
+}
+
+/* Plantel en uso aunque esté plegado. */
+.context-sidebar-toggle.is-current {
+  box-shadow: inset 3px 0 0 var(--ar-nieve);
+}
+
+.context-sidebar-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-left: 0.6rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid color-mix(in srgb, white 22%, transparent);
+  animation: context-submenu-enter 0.16s ease-out both;
+}
+
+.context-sidebar-subitem {
+  justify-content: flex-start;
+  min-height: 2.1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.context-sidebar-subitem span {
+  text-align: left;
+}
+
+@keyframes context-submenu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .context-sidebar-submenu,
+  .context-sidebar-chevron {
+    animation: none;
+    transition: none;
+  }
+}
+
+/*
+ * Selector de planteles dentro del menú izquierdo. Solo aparece cuando el
+ * sidebar de contexto está oculto (mismo corte de 900px).
+ */
+.sidebar-planteles {
+  display: none;
+}
+
+.sidebar-planteles .context-sidebar-list {
+  padding: 0;
+  overflow: visible;
+}
+
+@media (max-width: 900px) {
+  .sidebar-planteles {
+    display: block;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, white 12%, transparent);
   }
 }

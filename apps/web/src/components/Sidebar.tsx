@@ -6,13 +6,25 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useSidebar } from '../context/SidebarContext.tsx';
 
-import type { SidebarConfig, SidebarNavItem } from '../types/sidebarTypes.ts';
+import type {
+  ContextSidebarNavItem,
+  SidebarConfig,
+  SidebarNavItem,
+} from '../types/sidebarTypes.ts';
+
+import PlantelesAcordeon from './PlantelesAcordeon.tsx';
 
 import logo from '../assets/logo.webp';
 
 interface SidebarProps {
   config: SidebarConfig;
   dynamicGroupItems?: SidebarNavItem[];
+  /**
+   * Opciones de cada plantel. Si llegan, el menú expandido muestra el selector de
+   * planteles en pantallas donde el sidebar de contexto está oculto (≤ 900px).
+   */
+  plantelesItems?: ContextSidebarNavItem[];
+  plantelesTitle?: string;
 }
 
 type Modo = 'movil' | 'tablet' | 'escritorio';
@@ -37,6 +49,8 @@ function iniciales(nombre: string): string {
 export default function Sidebar({
   config,
   dynamicGroupItems = [],
+  plantelesItems,
+  plantelesTitle = 'Planteles',
 }: SidebarProps) {
   const { email, logout } = useAuth() as {
     email?: string | null;
@@ -289,6 +303,20 @@ export default function Sidebar({
               </article>
             );
           })}
+
+          {/* Selector de planteles: solo con el menú expandido y en pantallas sin sidebar de contexto (CSS). */}
+          {plantelesItems && !compacto && (
+            <section className="sidebar-planteles" aria-label={plantelesTitle}>
+              <p className="small fw-bold text-uppercase text-light text-opacity-50 px-2 mb-1">
+                {plantelesTitle}
+              </p>
+              <PlantelesAcordeon
+                detailItems={plantelesItems}
+                idPrefix="sidebar"
+                onNavigate={cerrarAlNavegar}
+              />
+            </section>
+          )}
         </nav>
 
         {/* Usuario y opciones de cuenta. */}
