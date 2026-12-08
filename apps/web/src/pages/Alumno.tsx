@@ -36,7 +36,7 @@ export default function AlumnoInicio() {
   const navigate = useNavigate();
   const { toggleSidebar } = useSidebar();
   const { user } = useAuth();
-  const nombreAlumno = `${user?.nombre ?? ''} ${user?.apellido ?? ''}`.trim() || user?.email || 'Alumno';
+  const nombreAlumno = `${user?.nombre ?? ''}`.trim() || user?.email || 'Alumno';
   const [ahora, setAhora] = useState(() => Date.now());
   const [quizzes, setQuizzes] = useState<QuizAlumno[]>([]);
   const [grupos, setGrupos] = useState<GrupoAlumnoBackend[]>([]);

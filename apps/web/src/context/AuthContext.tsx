@@ -1,5 +1,6 @@
 import { createContext, useState, type ReactNode, useContext } from 'react';
 import { login as loginService, type LoginResponse } from '../services/authService.ts';
+import { fetchPersonaActual } from '../services/personaService.ts';
 import type { UserRole } from '../types/types.ts';
 
 interface SelectedPlantel {
@@ -93,18 +94,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user?: AuthUser;
     };
 
+    let personaActual = null;
+
+    try {
+      const response = await fetchPersonaActual();
+      personaActual = response.data;
+    } catch (error) {
+      console.error('No se pudieron cargar los datos de la persona:', error);
+    }
+
     const loggedUser: AuthUser = {
       ...(loginData.usuario ?? loginData.user),
-      id: loginData.personaId
-        ?? loginData.usuario?.id
-        ?? loginData.user?.id
+
+      id: personaActual?.id
+        ?? loginData.personaId
         ?? '',
-      personaId: loginData.personaId
-        ?? loginData.usuario?.personaId
-        ?? loginData.user?.personaId,
-      email: loginData.usuario?.email
+
+      personaId: loginData.personaId,
+
+      nombre: personaActual?.nombre
+        ?? loginData.usuario?.nombre
+        ?? loginData.user?.nombre,
+
+      apellido: personaActual
+        ? [
+            personaActual.apellidoPaterno,
+            personaActual.apellidoMaterno,
+          ].filter(Boolean).join(' ')
+        : loginData.usuario?.apellido ?? loginData.user?.apellido,
+
+      email: personaActual?.email
+        ?? loginData.usuario?.email
         ?? loginData.user?.email
         ?? usernameInput,
+
       rol: loginData.usuario?.rol
         ?? loginData.user?.rol
         ?? String(nextRole ?? ''),
