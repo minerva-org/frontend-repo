@@ -1,43 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import {
   askMetricsAssistant,
+  type MetricsAssistantEnfoque,
   type MetricsAssistantMessage,
   type MetricsAssistantScope,
 } from '../../services/metricsAssistantService';
+import { sugerenciasMinerva, textosMinerva } from '../../utils/minervaSugerencias';
 import '../../styles/MinervaMetricsAssistant.css';
 
 interface MinervaMetricsAssistantProps {
   scope: MetricsAssistantScope;
   entityId?: string;
+  /** Enfoque por defecto de la pantalla (análisis si no se indica). */
+  enfoque?: MetricsAssistantEnfoque;
 }
-
-const suggestedPrompts: Record<MetricsAssistantScope, string[]> = {
-  QUIZ: [
-    'Resume los principales hallazgos de este quiz.',
-    '¿Qué preguntas muestran mayor dificultad o pérdida de foco?',
-    'Propón ajustes didácticos para reforzar los conceptos con menor acierto.',
-  ],
-  GRUPO: [
-    'Interpreta el desempeño actual del grupo.',
-    '¿Qué patrones aparecen entre aciertos, aprobación y foco?',
-    'Diseña una planeación de reforzamiento basada en estas métricas.',
-  ],
-  DOCENTE: [
-    'Resume el desempeño de mis grupos.',
-    '¿Qué grupo necesita una intervención didáctica prioritaria?',
-    'Diseña una planeación de reforzamiento para los próximos temas.',
-  ],
-  PLANTEL: [
-    'Resume los indicadores más relevantes de este plantel.',
-    '¿Qué riesgos o prioridades sugieren los datos disponibles?',
-    'Propón tres acciones académicas con base en estas métricas.',
-  ],
-  INSTITUCION: [
-    'Resume los hallazgos institucionales y sus prioridades.',
-    '¿Qué planteles, materias o grupos requieren atención?',
-    'Propón un plan de mejora pedagógica con base en los datos.',
-  ],
-};
 
 function OwlLogo() {
   return (
@@ -56,7 +32,9 @@ function OwlLogo() {
 export default function MinervaMetricsAssistant({
   scope,
   entityId,
+  enfoque = 'ANALISIS',
 }: MinervaMetricsAssistantProps) {
+  const textos = textosMinerva(enfoque);
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<MetricsAssistantMessage[]>([]);
@@ -82,6 +60,7 @@ export default function MinervaMetricsAssistant({
         entityId,
         content,
         previousMessages,
+        enfoque,
       );
       setMessages((current) => [
         ...current,
@@ -123,7 +102,7 @@ export default function MinervaMetricsAssistant({
               <span className="minerva-assistant-logo"><OwlLogo /></span>
               <article>
                 <strong>Minerva</strong>
-                <small>Consulta estadística y didáctica</small>
+                <small>{textos.subtitulo}</small>
               </article>
             </article>
             <button
@@ -139,12 +118,12 @@ export default function MinervaMetricsAssistant({
           <section className="minerva-assistant-body">
             {messages.length === 0 ? (
               <article className="minerva-assistant-empty">
-                <p className="mb-2 fw-semibold">¿Qué deseas analizar?</p>
+                <p className="mb-2 fw-semibold">{textos.pregunta}</p>
                 <p className="small text-secondary mb-3">
                   Solo usaré los datos de esta pantalla y este nivel.
                 </p>
                 <article className="d-flex flex-column gap-2">
-                  {suggestedPrompts[scope].map((suggestion) => (
+                  {sugerenciasMinerva(scope, enfoque).map((suggestion) => (
                     <button
                       type="button"
                       className="btn btn-outline-primary btn-sm text-start"
