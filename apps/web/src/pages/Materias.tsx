@@ -274,67 +274,97 @@ export default function Materias() {
     setConfirmDeactivate(materia);
   }
 
-return (
-    <article className="min-vh-100 bg-body text-body">
-      <header
-        className="sticky-top d-flex align-items-center justify-content-between gap-3 px-3 py-2 text-white"
-        style={{
-          background:
-            'var(--ar-profundo)',
-        }}
-      >
-        <article className="d-flex align-items-center gap-2">
-          <button
-            className="btn btn-link text-white p-1"
-            onClick={toggleSidebar}
-            title="Mostrar u ocultar menú"
-            aria-label="Mostrar u ocultar menú"
-          >
-            <SidebarToggleIcon className="fs-4" />
-          </button>
+  async function handleDescargarDocumento(materia: Materia) {
+    if (!materia.documentoMateriaId) return;
 
-          <span className="fw-bold fs-5">Materias</span>
-        </article>
+    const documentoId = materia.documentoMateriaId;
+
+    setDocumentoDescargando(documentoId);
+    setProgresoDescarga(0);
+
+    try {
+      await descargarDocumentoMateria(
+        documentoId,
+        nombreVisibleMateria(materia),
+        setProgresoDescarga,
+      );
+    } catch {
+      setToast({
+        mensaje: 'No se pudo descargar el plan de estudio.',
+        tipo: 'error',
+      });
+    } finally {
+      setDocumentoDescargando(null);
+      setProgresoDescarga(0);
+    }
+  }
+
+
+  return (
+    <article className="min-vh-100" style={{ color: 'var(--seige-texto)' }}>
+      {/* Barra superior */}
+      <header
+        className="sticky-top d-flex align-items-center gap-3 px-3 py-2 text-white"
+        style={{ background: 'var(--ar-profundo)' }}
+      >
+        <button
+          type="button"
+          className="btn btn-link text-white p-1 text-decoration-none"
+          onClick={toggleSidebar}
+          title="Mostrar u ocultar menú"
+          aria-label="Mostrar u ocultar menú"
+        >
+          <SidebarToggleIcon className="fs-4" />
+        </button>
+
+        <span className="fw-bold">Materias</span>
       </header>
 
-      <main className="container-xl d-flex flex-column gap-3 py-4">
+      {/* Contenido */}
+      <main
+        className="container-fluid d-flex flex-column gap-3 mx-auto p-3 p-md-4"
+        style={{ maxWidth: '72rem' }}
+      >
+        {/* Encabezado */}
         <section
-          className="p-4 text-white rounded-3"
+          className="rounded-4 p-3 p-md-4 text-white"
           style={{
             background:
-              'var(--ar-profundo)',
+              'linear-gradient(135deg, var(--ar-profundo), color-mix(in srgb, var(--ar-profundo) 60%, var(--ar-azul)))',
           }}
         >
-          <h1 className="h4 fw-bold mb-2">
-            Catálogo de materias
-          </h1>
-
-          <p className="mb-0 small opacity-75">
+          <h1 className="h5 fw-bold mb-2">Catálogo de materias</h1>
+          <p
+            className="small mb-0"
+            style={{ color: 'color-mix(in srgb, var(--ar-nieve) 80%, var(--ar-neblina))' }}
+          >
             Registro y mantenimiento de materias, prefijos y planes de estudio.
           </p>
         </section>
 
+        {/* Buscador y botón */}
         <section className="d-flex flex-column flex-md-row align-items-md-center gap-3">
           <article className="position-relative flex-grow-1">
             <i
               className="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3"
-              style={{ color: 'var(--seige-texto-secundario)' }}
+              style={{ color: 'var(--ar-acero)' }}
             />
 
             <input
-              className="form-control ps-5"
               type="search"
+              className="form-control ps-5 py-2"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar materia..."
+              placeholder="Buscar materia por nombre o prefijo"
               aria-label="Buscar materias"
+              style={{ borderColor: 'color-mix(in srgb, var(--ar-acero) 45%, white)' }}
             />
           </article>
 
           {(role === 'directorPlantel' || role === 'directorGeneral') && (
             <button
-              className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap"
               type="button"
+              className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap fw-semibold px-3 py-2"
               onClick={() => setModal({ tipo: 'nueva' })}
             >
               <i className="bi bi-plus-lg" />
@@ -343,12 +373,13 @@ return (
           )}
         </section>
 
-        <section className="card bg-white border shadow-sm overflow-hidden">
+        {/* Listado */}
+        <section
+          className="bg-white border rounded-4 overflow-hidden"
+          style={{ borderColor: 'var(--seige-borde)' }}
+        >
           {error && (
-            <article
-              className="alert alert-danger rounded-0 mb-0"
-              role="alert"
-            >
+            <article className="alert alert-danger rounded-0 mb-0" role="alert">
               {error}
             </article>
           )}
@@ -356,197 +387,283 @@ return (
           {cargando ? (
             <article
               className="text-center py-5"
-              style={{ color: 'var(--seige-texto-secundario)' }}
+              style={{ color: 'var(--ar-acero)' }}
             >
-              <article
-                className="spinner-border spinner-border-sm me-2"
-                role="status"
-                aria-hidden="true"
-              />
+              <span className="spinner-border spinner-border-sm me-2" />
               Cargando materias...
             </article>
           ) : filtradas.length === 0 ? (
             <p
               className="text-center py-5 px-3 mb-0"
-              style={{ color: 'var(--seige-texto-secundario)' }}
+              style={{ color: 'var(--ar-acero)' }}
             >
               {busqueda
                 ? `No hay materias que coincidan con "${busqueda}".`
                 : 'Aún no hay materias.'}
             </p>
           ) : (
-            <article className="table-responsive">
-              <table className="table table-hover align-middle mb-0 small">
-                <thead className="table-light text-uppercase">
-                  <tr>
-                    <th scope="col" className="px-3 py-3 text-nowrap">
-                      Nombre
-                    </th>
-                    <th scope="col" className="px-3 py-3 text-nowrap">
-                      Prefijo
-                    </th>
-                    <th scope="col" className="px-3 py-3 text-nowrap">
-                      Plan de estudio
-                    </th>
-                    <th scope="col" className="px-3 py-3 text-nowrap">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
+            <>
+              {/* Escritorio y tablet */}
+              <article className="table-responsive d-none d-md-block">
+                <table className="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th className="px-3 py-3 text-uppercase small fw-bold">
+                        Nombre
+                      </th>
+                      <th className="px-3 py-3 text-uppercase small fw-bold">
+                        Prefijo
+                      </th>
+                      <th className="px-3 py-3 text-uppercase small fw-bold">
+                        Plan de estudio
+                      </th>
+                      <th className="px-3 py-3 text-uppercase small fw-bold text-end">
+                        Acciones
+                      </th>
+                    </tr>
+                  </thead>
 
-                <tbody>
-                  {filtradas.map((m) => {
-                    const estaActiva = m.activo !== false;
-                    const puedeCambiarEstado = puedeCambiarEstadoMateria(role, m);
+                  <tbody>
+                    {filtradas.map((m) => {
+                      const estaActiva = m.activo !== false;
+                      const puedeCambiarEstado = puedeCambiarEstadoMateria(role, m);
 
-                    return (
-                      <tr
-                        key={m.id}
-                        className={!estaActiva ? 'opacity-50' : ''}
-                      >
-                        <td className="px-3 py-3 fw-semibold text-nowrap">
-                          <span
-                            className={
-                              !estaActiva
-                                ? ''
-                                : ''
-                            }
-                          >
+                      return (
+                        <tr
+                          key={m.id}
+                          className={!estaActiva ? 'opacity-50' : ''}
+                        >
+                          <td className="px-3 py-3">
+                            <span className="fw-bold d-block">
+                              {m.nombre}
+                            </span>
+
+                            {!estaActiva && (
+                              <span className="small" style={{ color: 'var(--ar-acero)' }}>
+                                Materia inactiva
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <span
+                              className="badge rounded-pill fw-semibold border"
+                              style={{
+                                color: 'var(--ar-profundo)',
+                                background: 'color-mix(in srgb, var(--ar-neblina) 18%, white)',
+                                borderColor: 'var(--seige-borde)',
+                              }}
+                            >
+                              {m.prefijo}
+                            </span>
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <article className="d-flex align-items-center gap-2">
+                              <i
+                                className="bi bi-folder2-open"
+                                style={{ color: 'var(--ar-acero)' }}
+                              />
+
+                              {m.documentoMateriaId ? (
+                                <button
+                                  type="button"
+                                  title={nombreVisibleMateria(m)}
+                                  className="btn btn-link p-0 text-decoration-none text-start"
+                                  style={{
+                                    color: 'var(--ar-azul)',
+                                    maxWidth: '16rem',
+                                  }}
+                                  disabled={documentoDescargando !== null}
+                                  onClick={() => void handleDescargarDocumento(m)}
+                                >
+                                  {documentoDescargando === m.documentoMateriaId ? (
+                                    <>
+                                      <span className="spinner-border spinner-border-sm me-1" />
+                                      Descargando {progresoDescarga}%
+                                    </>
+                                  ) : (
+                                    <span className="text-break">
+                                      {acortarNombreArchivo(nombreVisibleMateria(m))}
+                                    </span>
+                                  )}
+                                </button>
+                              ) : (
+                                <span
+                                  className="small"
+                                  style={{ color: 'var(--ar-acero)' }}
+                                >
+                                  Sin plan adjunto
+                                </span>
+                              )}
+                            </article>
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <article className="d-flex justify-content-end align-items-center gap-3">
+                              <button
+                                type="button"
+                                className="btn btn-link p-0 text-decoration-none fw-semibold"
+                                style={{ color: 'var(--ar-azul)' }}
+                                disabled={!estaActiva}
+                                onClick={() => setModal({ tipo: 'editar', materia: m })}
+                                title="Editar materia"
+                              >
+                                <i className="bi bi-pencil me-1" />
+                                Editar
+                              </button>
+
+                              {puedeCambiarEstado && (
+                                estaActiva ? (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-link text-decoration-none p-0 fw-semibold"
+                                    style={{ color: '#b42318' }}
+                                    onClick={() => abrirConfirmacionEliminacion(m)}
+                                  >
+                                    Desactivar
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-link text-decoration-none p-0 fw-semibold"
+                                    style={{ color: 'var(--seige-exito)' }}
+                                    onClick={() => void handleActivate(m)}
+                                  >
+                                    Reactivar
+                                  </button>
+                                )
+                              )}
+                            </article>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </article>
+
+              {/* Móvil: filas con apariencia de tarjetas del directorio */}
+              <article className="d-md-none">
+                {filtradas.map((m) => {
+                  const estaActiva = m.activo !== false;
+                  const puedeCambiarEstado = puedeCambiarEstadoMateria(role, m);
+
+                  return (
+                    <article
+                      key={m.id}
+                      className={`p-3 border-bottom ${!estaActiva ? 'opacity-50' : ''}`}
+                    >
+                      {/* Nombre y prefijo */}
+                      <article className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <article className="min-w-0">
+                          <span className="fw-bold d-block mb-1">
                             {m.nombre}
                           </span>
 
-                          {!estaActiva && (
-                            <span className="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-2">
-                              Inactiva
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="px-3 py-3 text-nowrap">
-                          <span className="badge bg-light text-dark border">
+                          <span
+                            className="small"
+                            style={{ color: 'var(--ar-acero)' }}
+                          >
                             {m.prefijo}
                           </span>
-                        </td>
+                        </article>
 
-                        <td className="px-3 py-3 text-nowrap">
-                          <span className="d-inline-flex align-items-center gap-2">
-                            <i
-                              className="bi bi-folder2-open"
-                              style={{
-                                color: 'var(--seige-texto-secundario)',
-                              }}
-                            />
+                        <span
+                          className="badge rounded-pill flex-shrink-0"
+                          style={{
+                            color: estaActiva
+                              ? 'color-mix(in srgb, var(--seige-exito) 75%, black)'
+                              : 'var(--ar-acero)',
+                            background: estaActiva
+                              ? 'color-mix(in srgb, var(--seige-exito) 14%, white)'
+                              : 'color-mix(in srgb, var(--ar-acero) 15%, white)',
+                          }}
+                        >
+                          {estaActiva ? 'Activa' : 'Inactiva'}
+                        </span>
+                      </article>
 
-                            {m.documentoMateriaId ? (
-                              <button
-                                type="button"
-                                title={nombreVisibleMateria(m)}
-                                className="btn btn-link p-0 text-primary text-decoration-underline text-truncate d-inline-block"
-                                style={{ maxWidth: '16rem' }}
-                                disabled={documentoDescargando !== null}
-                                onClick={async () => {
-                                  const documentoId = m.documentoMateriaId!;
+                      {/* Plan de estudio */}
+                      <article className="d-flex align-items-start justify-content-between gap-3 mb-3">
+                        <span
+                          className="small fw-semibold flex-shrink-0"
+                          style={{ color: 'var(--ar-acero)' }}
+                        >
+                          Plan de estudio
+                        </span>
 
-                                  setDocumentoDescargando(documentoId);
-                                  setProgresoDescarga(0);
-
-                                  try {
-                                    await descargarDocumentoMateria(
-                                      documentoId,
-                                      nombreVisibleMateria(m),
-                                      setProgresoDescarga,
-                                    );
-                                  } catch {
-                                    setToast({
-                                      mensaje:
-                                        'No se pudo descargar el plan de estudio.',
-                                      tipo: 'error',
-                                    });
-                                  } finally {
-                                    setDocumentoDescargando(null);
-                                    setProgresoDescarga(0);
-                                  }
-                                }}
-                              >
-                                {documentoDescargando === m.documentoMateriaId ? (
-                                  <>
-                                    <span
-                                      className="spinner-border spinner-border-sm me-1"
-                                      role="status"
-                                      aria-hidden="true"
-                                    />
-                                    Descargando {progresoDescarga}%
-                                  </>
-                                ) : (
-                                  acortarNombreArchivo(
-                                    nombreVisibleMateria(m),
-                                  )
-                                )}
-                              </button>
+                        {m.documentoMateriaId ? (
+                          <button
+                            type="button"
+                            className="btn btn-link p-0 text-decoration-none text-end small"
+                            style={{ color: 'var(--ar-azul)', maxWidth: '65%' }}
+                            disabled={documentoDescargando !== null}
+                            onClick={() => void handleDescargarDocumento(m)}
+                          >
+                            {documentoDescargando === m.documentoMateriaId ? (
+                              <>
+                                <span className="spinner-border spinner-border-sm me-1" />
+                                {progresoDescarga}%
+                              </>
                             ) : (
-                              <span
-                                title={nombreVisibleMateria(m)}
-                                style={{
-                                  color: 'var(--seige-texto-secundario)',
-                                }}
-                              >
-                                {acortarNombreArchivo(
-                                  nombreVisibleMateria(m),
-                                )}
-                              </span>
+                              acortarNombreArchivo(nombreVisibleMateria(m))
                             )}
+                          </button>
+                        ) : (
+                          <span
+                            className="small text-end"
+                            style={{ color: 'var(--ar-acero)' }}
+                          >
+                            Sin plan adjunto
                           </span>
-                        </td>
+                        )}
+                      </article>
 
-                        <td className="px-3 py-3 text-nowrap">
-                          <article className="d-flex align-items-center gap-3">
+                      {/* Acciones */}
+                      <article className="d-flex flex-wrap align-items-center gap-3">
+                        <button
+                          type="button"
+                          className="btn btn-link p-0 text-decoration-none fw-semibold"
+                          style={{ color: 'var(--ar-azul)' }}
+                          disabled={!estaActiva}
+                          onClick={() => setModal({ tipo: 'editar', materia: m })}
+                          title="Editar materia"
+                        >
+                          <i className="bi bi-pencil me-1" />
+                          Editar
+                        </button>
+
+                        {puedeCambiarEstado && (
+                          estaActiva ? (
                             <button
-                              className="btn btn-link p-0 text-primary text-decoration-none"
                               type="button"
-                              disabled={!estaActiva}
-                              onClick={() =>
-                                setModal({ tipo: 'editar', materia: m })
-                              }
+                              className="btn btn-sm btn-outline-danger fw-semibold"
+                              onClick={() => abrirConfirmacionEliminacion(m)}
                             >
-                              <i className="bi bi-pencil me-1" />
-                              Editar
+                              Desactivar
                             </button>
-
-                            {estaActiva ? (
-                              puedeCambiarEstado && (
-                                <button
-                                  className="btn btn-link p-0 text-danger text-decoration-none"
-                                  type="button"
-                                  onClick={() =>
-                                    abrirConfirmacionEliminacion(m)
-                                  }
-                                >
-                                  Desactivar
-                                </button>
-                              )
-                            ) : (
-                              puedeCambiarEstado && (
-                                <button
-                                  className="btn btn-link p-0 text-success text-decoration-none"
-                                  type="button"
-                                  onClick={() => void handleActivate(m)}
-                                >
-                                  Reactivar
-                                </button>
-                              )
-                            )}
-                          </article>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </article>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-success fw-semibold"
+                              onClick={() => void handleActivate(m)}
+                            >
+                              Reactivar
+                            </button>
+                          )
+                        )}
+                      </article>
+                    </article>
+                  );
+                })}
+              </article>
+            </>
           )}
         </section>
       </main>
 
+      {/* Modal de materia */}
       {modal && (
         <ModalMateria
           key={modal.tipo === 'editar' ? modal.materia.id : 'nueva'}
@@ -556,6 +673,7 @@ return (
         />
       )}
 
+      {/* Confirmación de desactivación */}
       {confirmDeactivate &&
         createPortal(
           <article
@@ -577,18 +695,23 @@ return (
             >
               <article className="modal-content border-0 shadow rounded-4 overflow-hidden">
                 <header
-                  className="modal-header text-white"
+                  className="modal-header text-white border-0"
                   style={{
                     background:
-                      'var(--ar-profundo)',
+                      'linear-gradient(135deg, var(--ar-profundo), color-mix(in srgb, var(--ar-profundo) 60%, var(--ar-azul)))',
                   }}
                 >
-                  <h5
-                    className="modal-title fw-bold"
-                    id="mat-deactivate-title"
-                  >
-                    Confirmar desactivación
-                  </h5>
+                  <article>
+                    <h5
+                      className="modal-title fw-bold"
+                      id="mat-deactivate-title"
+                    >
+                      Confirmar desactivación
+                    </h5>
+                    <p className="mb-0 small opacity-75">
+                      {confirmDeactivate.nombre}
+                    </p>
+                  </article>
                 </header>
 
                 <section className="modal-body py-4">
@@ -596,16 +719,15 @@ return (
                     ¿Deseas desactivar la materia{' '}
                     <strong>{confirmDeactivate.nombre}</strong>?
                   </p>
-
-                  <p className="mb-0">
-                    Dejará de estar disponible para asignarse.
+                  <p className="mb-0 text-secondary small">
+                    No se elimina su información, solo deja de estar disponible para asignarse.
                   </p>
                 </section>
 
                 <footer className="modal-footer border-0 pt-0">
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-outline-secondary"
                     onClick={() => setConfirmDeactivate(null)}
                   >
                     Cancelar
@@ -614,9 +736,7 @@ return (
                   <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() =>
-                      void handleDeactivate(confirmDeactivate)
-                    }
+                    onClick={() => void handleDeactivate(confirmDeactivate)}
                   >
                     Desactivar
                   </button>
@@ -631,4 +751,3 @@ return (
     </article>
   );
 }
-
