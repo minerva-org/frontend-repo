@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mensajeAdvertenciaQuiz } from './quizResumen';
+import { esPromptFueraDeAlcance, mensajeAdvertenciaQuiz } from './quizResumen';
 
 const base = {
   solicitadas: 20,
@@ -31,5 +31,24 @@ describe('mensajeAdvertenciaQuiz', () => {
       limiteAplicado: true,
       advertencias: ['Se solicitaron 50 preguntas; el máximo por quiz es 30.'],
     })).toBe('Se generaron 30 preguntas. Se solicitaron 50 preguntas; el máximo por quiz es 30.');
+  });
+});
+
+describe('esPromptFueraDeAlcance', () => {
+  it('detecta el rechazo del filtro de alcance', () => {
+    expect(esPromptFueraDeAlcance({
+      estado: 'ERROR',
+      error: 'Esa solicitud no corresponde a lo que puedo hacer aquí.',
+      avance: { etapa: 'FUERA_DE_ALCANCE', actual: null, total: null, advertencias: [] },
+    })).toBe(true);
+  });
+
+  it('no confunde un error común con orientación', () => {
+    expect(esPromptFueraDeAlcance({
+      estado: 'ERROR',
+      error: 'La inteligencia artificial tardó demasiado en responder.',
+      avance: { etapa: 'GENERANDO', actual: 3, total: 10, advertencias: [] },
+    })).toBe(false);
+    expect(esPromptFueraDeAlcance(null)).toBe(false);
   });
 });

@@ -236,7 +236,8 @@ export type EtapaGeneracionQuiz =
   | 'PLANIFICANDO'
   | 'GENERANDO'
   | 'VALIDANDO'
-  | 'CORRIGIENDO';
+  | 'CORRIGIENDO'
+  | 'FUERA_DE_ALCANCE';
 
 /** Avance medible de una tarea por etapas. */
 export interface AvanceTarea {
