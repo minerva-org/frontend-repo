@@ -174,7 +174,6 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
     setTree,
     setSelectedId,
     setExpandedIds,
-    setEditingId,
     replaceTree,
   } = canvasState;
   const [baselineTree, setBaselineTree] = useState<NodoCurricular>(() =>
@@ -518,6 +517,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
           setEditandoMetadatos(true);
           setMetadataConfirmada(false);
         }}
+        leftPanelLabel="Plan de estudio"
         leftPanel={
           <MateriaPlanPanel
             archivo={archivo}
@@ -534,7 +534,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             onGenerate={() => void generarDesdePlan()}
           />
         }
-        renderDetail={({ tree, selected, onDelete, onSelectNode }) => (
+        renderDetail={({ tree, selected, onDelete, onSelectNode, onRename }) => (
           <CurriculoDetallePanel
             root={tree}
             selected={selected}
@@ -544,7 +544,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             editingContentId={null}
             editingContentText=""
             estadoConcepto={() => 'sin_contenido'}
-            onEditingId={setEditingId}
+            onRename={onRename}
             onSelectNode={onSelectNode}
             onEditingContentId={() => undefined}
             onEditingContentText={() => undefined}

@@ -35,7 +35,11 @@ interface DetailContext {
   selected: NodoCurricular | null;
   onDelete: (id: string) => void;
   onSelectNode: (id: string) => void;
+  /** Renombra un nodo (edición desde el panel de detalle). */
+  onRename: (id: string, nombre: string) => void;
 }
+
+type PanelLateral = 'fuentes' | 'detalle';
 
 interface Props {
   canvas: CanvasState;
@@ -46,6 +50,8 @@ interface Props {
   addDisabled?: boolean;
   variant?: 'materia' | 'grupo';
   leftPanel: ReactNode;
+  /** Nombre del panel izquierdo para su botón en pantallas angostas. */
+  leftPanelLabel?: string;
   renderDetail?: (context: DetailContext) => ReactNode;
   estadoConcepto: (node: NodoCurricular) => EstadoConcepto;
   toast: ToastData | null;
@@ -76,6 +82,7 @@ export default function CurriculoCanvasEditor({
   addDisabled = false,
   variant = 'grupo',
   leftPanel,
+  leftPanelLabel = 'Fuentes',
   renderDetail,
   estadoConcepto,
   toast,
@@ -110,6 +117,19 @@ export default function CurriculoCanvasEditor({
   const [showBackConfirm, setShowBackConfirm] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [deleteNodeId, setDeleteNodeId] = useState<string | null>(null);
+  /**
+   * Panel lateral abierto como cajón en pantallas angostas (≤ 1024px). En pantallas
+   * anchas los dos paneles están siempre a la vista y este estado no se usa (CSS).
+   */
+  const [panelAbierto, setPanelAbierto] = useState<PanelLateral | null>(null);
+  const alternarPanel = (panel: PanelLateral) =>
+    setPanelAbierto((actual) => (actual === panel ? null : panel));
+  /** Al elegir un nodo se abre su detalle. */
+  const seleccionarNodo = (id: string) => {
+    setSelectedId(id);
+    setEditingId(null);
+    if (renderDetail) setPanelAbierto('detalle');
+  };
   const selected = selectedId ? findCurriculoNode(tree, selectedId) : null;
   const deleteNode = deleteNodeId
     ? findCurriculoNode(tree, deleteNodeId)
@@ -233,9 +253,15 @@ export default function CurriculoCanvasEditor({
       <section
         className={`curriculo-layout${renderDetail ? '' : ' curriculo-layout-no-detail'}`}
       >
-        {leftPanel}
+        <div
+          className={`curriculo-drawer curriculo-drawer-fuentes${panelAbierto === 'fuentes' ? ' is-open' : ''}`}
+        >
+          {leftPanel}
+        </div>
 
         <section className="curriculo-canvas-stage">
+          {/* Área del canvas: sus barras de desplazamiento quedan arriba de la leyenda. */}
+          <div className="curriculo-canvas-area">
           <main
             className="curriculo-canvas"
             ref={canvasRef}
@@ -274,6 +300,7 @@ export default function CurriculoCanvasEditor({
               window.requestAnimationFrame(() => {
                 setSelectedId(null);
                 setEditingId(null);
+                setPanelAbierto(null);
               });
             }
           }}
@@ -322,10 +349,7 @@ export default function CurriculoCanvasEditor({
                     const node = findCurriculoNode(tree, id);
                     return node ? estadoConcepto(node) : 'sin_contenido';
                   }}
-                  onSelect={(id) => {
-                    setSelectedId(id);
-                    setEditingId(null);
-                  }}
+                  onSelect={seleccionarNodo}
                   onEdit={setEditingId}
                   onFinishEdit={updateName}
                   onCancelEdit={() => setEditingId(null)}
@@ -347,24 +371,59 @@ export default function CurriculoCanvasEditor({
             onToggle={draft.toggleTypeSelector}
             onSelect={draft.selectType}
           />
+          <section
+            className={`curriculo-panel-toggles${panelAbierto === 'fuentes' ? ' is-desplazado' : ''}`}
+            aria-label="Paneles"
+          >
+            <button
+              type="button"
+              className={`btn ${panelAbierto === 'fuentes' ? 'btn-primary' : 'btn-light'}`}
+              onClick={() => alternarPanel('fuentes')}
+              aria-label={leftPanelLabel}
+              title={leftPanelLabel}
+              aria-pressed={panelAbierto === 'fuentes'}
+            >
+              <i className="bi bi-book" aria-hidden="true" />
+            </button>
+            {renderDetail && (
+              <button
+                type="button"
+                className={`btn ${panelAbierto === 'detalle' ? 'btn-primary' : 'btn-light'}`}
+                onClick={() => alternarPanel('detalle')}
+                aria-label="Estructura"
+                title="Estructura"
+                aria-pressed={panelAbierto === 'detalle'}
+              >
+                <i className="bi bi-tree" aria-hidden="true" />
+              </button>
+            )}
+          </section>
           <CurriculoZoomControls
             zoom={zoom}
             onChange={changeZoom}
             stopPropagation
           />
+          </div>
           <CurriculoCanvasLegend variant={variant === 'materia' ? 'materia' : undefined} />
         </section>
 
-        {renderDetail?.({
-          tree,
-          selected,
-          onDelete: setDeleteNodeId,
-          onSelectNode: (id: string) => {
-            setSelectedId(id);
-            setEditingId(null);
-            centerNode(id);
-          },
-        })}
+        {renderDetail && (
+          <div
+            className={`curriculo-drawer curriculo-drawer-detalle${panelAbierto === 'detalle' ? ' is-open' : ''}`}
+          >
+            {renderDetail({
+              tree,
+              selected,
+              onDelete: setDeleteNodeId,
+              onRename: updateName,
+              onSelectNode: (id: string) => {
+                setSelectedId(id);
+                setEditingId(null);
+                centerNode(id);
+              },
+            })}
+          </div>
+        )}
       </section>
 
       {children}

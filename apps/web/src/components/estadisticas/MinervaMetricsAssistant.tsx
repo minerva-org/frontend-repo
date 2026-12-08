@@ -15,6 +15,8 @@ interface MinervaMetricsAssistantProps {
   entityId?: string;
   /** Enfoque por defecto de la pantalla (análisis si no se indica). */
   enfoque?: MetricsAssistantEnfoque;
+  /** Oculta el botón y el panel sin perder la conversación (p. ej. con el canvas abierto). */
+  oculto?: boolean;
 }
 
 function OwlLogo() {
@@ -35,6 +37,7 @@ export default function MinervaMetricsAssistant({
   scope,
   entityId,
   enfoque = 'ANALISIS',
+  oculto = false,
 }: MinervaMetricsAssistantProps) {
   const textos = textosMinerva(enfoque);
   const [open, setOpen] = useState(false);
@@ -79,6 +82,9 @@ export default function MinervaMetricsAssistant({
     event.preventDefault();
     void send(prompt);
   }
+
+  // Sigue montado para conservar el historial; solo deja de pintarse.
+  if (oculto) return null;
 
   return (
     <>

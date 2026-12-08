@@ -247,7 +247,7 @@ export default function CurriculoCanvasModal({
           onRemoveSource={sources.removeSource}
         />
       }
-      renderDetail={({ tree, selected, onDelete, onSelectNode }) => (
+      renderDetail={({ tree, selected, onDelete, onSelectNode, onRename }) => (
         <CurriculoDetallePanel
           root={tree}
           selected={selected}
@@ -255,7 +255,7 @@ export default function CurriculoCanvasModal({
           editingContentId={content.editingContentId}
           editingContentText={content.editingContentText}
           estadoConcepto={estadoConcepto}
-          onEditingId={setEditingId}
+          onRename={onRename}
           onSelectNode={onSelectNode}
           onEditingContentId={content.setEditingContentId}
           onEditingContentText={content.setEditingContentText}

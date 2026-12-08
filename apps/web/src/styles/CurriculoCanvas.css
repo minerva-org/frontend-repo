@@ -172,10 +172,16 @@
   background-size: 24px 24px;
   cursor: grab;
   user-select: none;
-  scrollbar-width: thin;
-  scrollbar-color: #98a6ad #edf1f3;
   width: 100%;
   height: 100%;
+}
+
+/* Firefox no tiene ::-webkit-scrollbar; en Chrome/Edge estas propiedades anularían el grosor de abajo. */
+@supports not selector(::-webkit-scrollbar) {
+  .curriculo-canvas {
+    scrollbar-width: auto;
+    scrollbar-color: #98a6ad #edf1f3;
+  }
 }
 
 .curriculo-canvas-stage {
@@ -192,8 +198,8 @@
 }
 
 .curriculo-canvas::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
 }
 
 .curriculo-canvas::-webkit-scrollbar-track {
@@ -203,7 +209,7 @@
 
 .curriculo-canvas::-webkit-scrollbar-thumb {
   background: #98a6ad;
-  border: 2px solid #edf1f3;
+  border: 3px solid #edf1f3;
   border-radius: 999px;
 }
 
@@ -955,4 +961,153 @@
 
 .legend-cobertura .curriculo-child-cobertura:last-of-type {
   margin-right: 6px;
+}
+
+/*
+ * Paneles laterales como cajones. En pantallas anchas cada envoltorio es una
+ * columna más del grid y el panel ocupa toda su altura; en angostas (≤ 1024px)
+ * el canvas toma todo el ancho y los paneles se abren encima con sus botones.
+ */
+.curriculo-drawer {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Botones de panel: circulares, en columna, bajo "Agregar nodo". */
+.curriculo-panel-toggles {
+  position: absolute;
+  z-index: 20;
+  top: 60px;
+  left: 16px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  transition: left 0.2s ease;
+}
+
+/* Con el cajón izquierdo abierto se recorren a su derecha para seguir a la vista. */
+.curriculo-panel-toggles.is-desplazado {
+  left: calc(var(--curriculo-drawer-width) + 12px);
+}
+
+.curriculo-panel-toggles .btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #dfe4e8;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.16);
+}
+
+@media (max-width: 1024px) {
+  .curriculo-layout,
+  .curriculo-layout-no-detail {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .curriculo-drawer {
+    position: absolute;
+    z-index: 1090;
+    top: 0;
+    bottom: 0;
+    width: var(--curriculo-drawer-width);
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+
+  .curriculo-drawer-fuentes {
+    left: 0;
+    transform: translateX(-100%);
+  }
+
+  .curriculo-drawer-detalle {
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  .curriculo-drawer.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition-delay: 0s;
+  }
+
+  .curriculo-modal {
+    /* Deja espacio a la derecha del cajón para los botones de panel. */
+    --curriculo-drawer-width: min(320px, calc(100vw - 76px));
+  }
+
+  .curriculo-panel-toggles {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .curriculo-header {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .curriculo-header-left,
+  .curriculo-header-left article {
+    min-width: 0;
+  }
+
+  .curriculo-header-left strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .curriculo-back {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curriculo-drawer,
+  .curriculo-panel-toggles {
+    transition: none;
+  }
+}
+
+/*
+ * Leyenda como barra fija al fondo del canvas: el área de arriba (con sus barras
+ * de desplazamiento, zoom y botones) ocupa el resto del alto.
+ */
+.curriculo-canvas-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.curriculo-canvas-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.curriculo-canvas-stage > .curriculo-legend {
+  position: static;
+  flex: none;
+  width: auto;
+  max-height: 40%;
+  overflow-y: auto;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+}
+
+/* Edición del nombre desde el panel de detalle. */
+.curriculo-detail-rename {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
 }

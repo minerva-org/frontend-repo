@@ -75,7 +75,8 @@ interface Props {
   editingContentId: string | null;
   editingContentText: string;
   estadoConcepto: (node: NodoCurricular) => string;
-  onEditingId: (id: string | null) => void;
+  /** Aplica el nuevo nombre de un nodo editado desde el panel. */
+  onRename: (id: string, nombre: string) => void;
   onEditingContentId: (id: string | null) => void;
   onEditingContentText: (text: string) => void;
   onApplyContent: (conceptoId: string, contenidoId: string, text: string) => void;
@@ -97,7 +98,7 @@ export default function CurriculoDetallePanel({
   editingContentId,
   editingContentText,
   estadoConcepto,
-  onEditingId,
+  onRename,
   onEditingContentId,
   onEditingContentText,
   onApplyContent,
@@ -109,6 +110,9 @@ export default function CurriculoDetallePanel({
   const [tab, setTab] = useState<'arbol' | 'buscar'>('arbol');
   const [drillPath, setDrillPath] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState('');
+  /** Nombre en edición dentro del panel; deja de aplicar al cambiar de nodo. */
+  const [nombreEnEdicion, setNombreEnEdicion] =
+    useState<{ id: string; valor: string } | null>(null);
 
   const normalizar = (value: string) =>
     value.normalize('NFD')
@@ -283,17 +287,58 @@ export default function CurriculoDetallePanel({
           {selected.tipo === 'materia' && (
             <span className="curriculo-detail-type">{selected.tipo}</span>
           )}
-          <h3>{selected.nombre}</h3>
-          {puedeEditar && selected.tipo !== 'materia' && (
+          {nombreEnEdicion?.id === selected.id ? (
+            <form
+              className="curriculo-detail-rename"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const nombre = nombreEnEdicion.valor.trim();
+                if (nombre && nombre !== selected.nombre) onRename(selected.id, nombre);
+                setNombreEnEdicion(null);
+              }}
+            >
+              <input
+                className="form-control form-control-sm"
+                aria-label={`Nombre de ${selected.nombre}`}
+                value={nombreEnEdicion.valor}
+                autoFocus
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) =>
+                  setNombreEnEdicion({ id: selected.id, valor: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setNombreEnEdicion(null);
+                  }
+                }}
+              />
+              <div className="curriculo-detail-actions">
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={!nombreEnEdicion.valor.trim()}
+                >
+                  <i className="bi bi-check-lg me-1" />
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm"
+                  onClick={() => setNombreEnEdicion(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <h3>{selected.nombre}</h3>
+          )}
+          {puedeEditar && selected.tipo !== 'materia' && nombreEnEdicion?.id !== selected.id && (
             <div className="curriculo-detail-actions">
               <button
                 type="button"
                 className="btn btn-outline-primary btn-sm"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onEditingId(selected.id);
-                }}
+                onClick={() => setNombreEnEdicion({ id: selected.id, valor: selected.nombre })}
               >
                 <i className="bi bi-pencil me-1" />
                 Editar

@@ -862,7 +862,12 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
         puedeEditar={PuedeManejar}
         onClose={() => setCurriculoModalAbierto(false)}
       />
-      <MinervaMetricsAssistant scope="GRUPO" entityId={code} enfoque="PLANEACION" />
+      <MinervaMetricsAssistant
+        scope="GRUPO"
+        entityId={code}
+        enfoque="PLANEACION"
+        oculto={curriculoModalAbierto}
+      />
     </>
   );
 }

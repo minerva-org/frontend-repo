@@ -30,4 +30,20 @@ describe('MinervaMetricsAssistant', () => {
     const enlaces = [...(respuesta?.querySelectorAll('a') ?? [])];
     expect(enlaces.some((a) => (a.getAttribute('href') ?? '').startsWith('javascript'))).toBe(false);
   });
+
+  it('se oculta (p. ej. con el canvas abierto) sin perder la conversación', async () => {
+    vi.mocked(askMetricsAssistant).mockResolvedValue({ answer: 'Respuesta previa', model: 'test' });
+    const { rerender } = render(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);
+
+    fireEvent.click(screen.getByLabelText('Consultar a Minerva'));
+    fireEvent.click(screen.getByText('Interpreta el desempeño actual del grupo.'));
+    await screen.findByText('Respuesta previa');
+
+    rerender(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" oculto />);
+    expect(screen.queryByLabelText('Consultar a Minerva')).toBeNull();
+    expect(screen.queryByText('Respuesta previa')).toBeNull();
+
+    rerender(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);
+    expect(screen.getByText('Respuesta previa')).toBeTruthy();
+  });
 });
