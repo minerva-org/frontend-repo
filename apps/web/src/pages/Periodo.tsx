@@ -1,12 +1,13 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+
 import Toast, {type ToastData } from '../components/common/Toast.tsx';
 
 import {
   obtenerPeriodos,
   crearPeriodo,
   obtenerPeriodoActual,
-  desactivarPeriodo,
+  cambiarPeriodoActual,
   actualizarPeriodo,
   eliminarPeriodo,
 } from '../services/periodoService';
@@ -43,7 +44,11 @@ function formatearFecha(fecha: string | null): string {
   });
 }
 
-function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
+function obtenerEstadoPeriodo(
+  periodo: Periodo,
+  hoy: string,
+  esPeriodoActual: boolean,
+) {
   if (!periodo.fechaInicio || !periodo.fechaFin) {
     return {
       texto: 'Fechas pendientes',
@@ -53,7 +58,7 @@ function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
 
   if (hoy < periodo.fechaInicio) {
     return {
-      texto: 'Próximo',
+      texto: esPeriodoActual ? 'Activo (próximo)' : 'Próximo',
       clase: 'text-bg-warning',
     };
   }
@@ -61,12 +66,12 @@ function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
   if (hoy > periodo.fechaFin) {
     return {
       texto: 'Finalizado',
-      clase: 'text-bg-success ',
+      clase: 'text-bg-secondary',
     };
   }
 
   return {
-    texto: 'En curso',
+    texto: esPeriodoActual ? 'Activo' : 'En curso',
     clase: 'text-bg-success',
   };
 }
@@ -102,6 +107,8 @@ export default function Periodos() {
 
   const [mostrarModalEdicion, setMostrarModalEdicion] = useState(false);
   const[periodoEditando, setPeriodoEditando] = useState<Periodo | null>(null);
+
+  const [mostrarModalDesactivacion, setMostrarModalDesactivacion] = useState(false);
 
   const [fechaEdicion,setFechaEdicion] = useState({fechaInicio: '', fechaFin: '', });
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
@@ -228,10 +235,22 @@ function cerrarModalEdicion() {
   setErrorEdicion('');
 }
 
-async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
+async function guardarEdicion(event: SubmitEvent) {
   event.preventDefault();
 
   if (!periodoEditando) return;
+
+  const mismasFechas = fechaEdicion.fechaInicio === (periodoEditando.fechaInicio || '') && fechaEdicion.fechaFin === (periodoEditando.fechaFin || '');
+
+  if (mismasFechas) {
+    setMostrarModalEdicion(false);
+    setPeriodoEditando(null);
+    setToast({
+      mensaje: 'No se realizaste cambios en las fechas del periodo.',
+      tipo: 'advertencia',
+    });
+    return;
+  }
 
   if (fechaEdicion.fechaInicio >= fechaEdicion.fechaFin) {
     setErrorEdicion(
@@ -298,21 +317,29 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
     }
   }
 
-  async function manejarDesactivacion() {
+  async function manejarCambioPeriodo() {
+    if (!siguientePeriodo) return;
+
     try {
       setProcesando(true);
 
-      const configuracion = await desactivarPeriodo();
+      const configuracion = await cambiarPeriodoActual(siguientePeriodo.id);
 
       setConfiguracionPeriodo(configuracion);
+      setMostrarModalDesactivacion(false);
 
       setToast({
-        mensaje: 'El periodo académico se desactivó correctamente.',
+        mensaje: `El periodo cambió correctamente a ${siguientePeriodo.descripcion} ${siguientePeriodo.curso}.`,
         tipo: 'exito',
       });
+
+      await cargarDatos();
     } catch (error: unknown) {
       setToast({
-        mensaje: obtenerMensajeError(error, 'No fue posible desactivar el periodo.'),
+        mensaje: obtenerMensajeError(
+          error,
+          'No fue posible cambiar el periodo académico.',
+        ),
         tipo: 'error',
       });
     } finally {
@@ -324,12 +351,24 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
     (periodo) => periodo.id === configuracionPeriodo?.valor,
   );
 
+  const siguientePeriodo = periodoActual?.fechaFin  ? periodos.filter(
+        (periodo) =>
+          periodo.fechaInicio &&
+          periodo.fechaFin &&
+          periodo.fechaInicio > periodoActual.fechaFin,
+      )
+      .sort((a, b) =>
+        a.fechaInicio.localeCompare(b.fechaInicio),
+      )[0] ?? null
+  : null;
 
 
-  const puedeDesactivar = Boolean(
-    periodoActual?.fechaFin &&
-    hoy >= periodoActual.fechaFin,
-  );
+
+  const puedeCambiarPeriodo = Boolean(
+  periodoActual?.fechaFin &&
+  hoy >= periodoActual.fechaFin &&
+  siguientePeriodo,
+);
 
   return (
     <main className="container-fluid py-4">
@@ -379,10 +418,10 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
 
                   <span
                     className={`badge ${
-                      obtenerEstadoPeriodo(periodoActual, hoy).clase
+                      obtenerEstadoPeriodo(periodoActual, hoy,true).clase
                     }`}
                   >
-                    {obtenerEstadoPeriodo(periodoActual, hoy).texto}
+                    {obtenerEstadoPeriodo(periodoActual, hoy,true).texto}
                   </span>
 
                   {periodoActual.fechaInicio &&
@@ -391,6 +430,18 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
                         Configurado anticipadamente
                       </span>
                     )}
+
+                  {periodoActual.fechaFin &&
+                    hoy >= periodoActual.fechaFin &&
+                    !siguientePeriodo && (
+                      <div className="alert alert-info d-flex align-items-center gap-2 mt-3 mb-0">
+                        <i className="bi bi-info-circle-fill"></i>
+                        <div>
+                          <strong>No hay un periodo siguiente disponible.</strong>
+                          {' '}Debes registrar el próximo periodo académico antes de poder realizar el cambio.
+                        </div>
+                      </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -402,15 +453,17 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
               )}
             </article>
 
-            {!cargando && periodoActual && puedeDesactivar && (
+            {!cargando && periodoActual && puedeCambiarPeriodo && (
               <button
                 type="button"
                 className="btn btn-outline-danger"
-                onClick={manejarDesactivacion}
+                onClick={() => setMostrarModalDesactivacion(true)}
                 disabled={procesando}
               >
-                {procesando ? (<span className="spinner-border spinner-border-sm me-2"></span>)
-                : (<i className="bi bi-power me-2"></i>
+                {procesando ? (
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                ) : (
+                  <i className="bi bi-arrow-left-right me-2"></i>
                 )}
                 Desactivar periodo
               </button>
@@ -467,8 +520,8 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
 
                 <tbody>
                   {periodos.map((periodo) => {
-                    const estado = obtenerEstadoPeriodo(periodo, hoy);
                     const esPeriodoActual = configuracionPeriodo?.valor === periodo.id;
+                    const estado = obtenerEstadoPeriodo(periodo, hoy,esPeriodoActual);
 
 
                     return (
@@ -885,6 +938,87 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
           ></article>
         </>
       )}
+
+
+    {/* Modal de confirmación de desactivación */}
+    {mostrarModalDesactivacion && periodoActual && (
+      <>
+        <article
+          className="modal fade show d-block"
+          tabIndex={-1}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="tituloDesactivarPeriodo"
+        >
+          <article className="modal-dialog modal-dialog-centered">
+            <article className="modal-content border-0 shadow rounded-4 overflow-hidden">
+              <article
+                className="modal-header text-white"
+                style={{ backgroundColor: 'var(--ar-profundo)' }}
+              >
+                <h5
+                  className="modal-title fw-bold text-white"
+                  id="tituloDesactivarPeriodo"
+                >
+                  Desactivar periodo académico
+                </h5>
+              </article>
+
+              <article className="modal-body py-4">
+                <p className="mb-2">
+                  ¿Estás seguro de que deseas desactivar el periodo{' '}
+                  <strong>
+                    {periodoActual.descripcion} {periodoActual.curso}
+                  </strong>?
+                </p>
+
+                <p className="text-secondary mb-0">
+                  El sistema dejará de utilizar este periodo como periodo
+                  académico activo y activara el mas próximo. Esta acción no elimina su información
+                  ni su historial.
+                </p>
+              </article>
+
+              <article className="modal-footer border-0">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setMostrarModalDesactivacion(false)}
+                  disabled={procesando}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={procesando}
+                  onClick={async () => {
+                    await manejarCambioPeriodo();
+                    // El modal se cierra únicamente si la operación tuvo éxito.
+                  }}
+                >
+                  {procesando ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" />
+                      Desactivando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-power me-2" />
+                      Confirmar desactivación
+                    </>
+                  )}
+                </button>
+              </article>
+            </article>
+          </article>
+        </article>
+
+        <article className="modal-backdrop fade show" />
+      </>
+    )}
+
 
     </main>
   );
