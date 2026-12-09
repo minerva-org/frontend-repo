@@ -8,6 +8,8 @@ import {
 import type { PersonaRecord } from '../../types/PersonaTypes';
 import { useAuth } from '../../context/AuthContext.tsx';
 import type { GrupoListado, NewGroupData } from '../../types/GrupoTypes.ts';
+import type { MateriaBackend } from '../../types/MateriaTypes.ts'
+import { fetchPlantelById } from '../../services/plantelService.ts';
 import '../../styles/ModalGrupos.css';
 
 interface CreateGroupModalProps {
@@ -16,10 +18,17 @@ interface CreateGroupModalProps {
   groupToEdit?: GrupoListado | null;
 }
 
-interface MateriaBackend {
-  id: string;
-  nombre: string;
+function obtenerPrefijoPlantel(nombre: string): string {
+  const palabras = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .split(/\s+/);
+
+  return palabras[1]?.substring(0, 3) ?? '';
 }
+
 
 export default function CreateGroupModal({
   onClose,
@@ -36,6 +45,8 @@ export default function CreateGroupModal({
   const [docenteId, setDocenteId] = useState(groupToEdit?.docenteId ?? ''); 
   const [error, setError] = useState('');
   const [periodoActual, setPeriodoActual] = useState('Cargando periodo...')
+  const [plantelPrefijo, setPlantelPrefijo] = useState('');
+  const [generandoClave, setGenerandoClave] = useState(false);
 
   useEffect(() => {
     async function loadCreator() {
@@ -72,6 +83,39 @@ export default function CreateGroupModal({
     void loadCreator();
   }, [selectedPlantel?.id],);
 
+  //Consigue el prefijo del plantel
+  useEffect(() => {
+    let active = true;
+
+    async function loadPlantel() {
+      if (creatorPlantelId == null) {
+        setPlantelPrefijo('');
+        return;
+      }
+
+      try {
+        const response = await fetchPlantelById(creatorPlantelId);
+
+        if (active) {
+          setPlantelPrefijo(obtenerPrefijoPlantel(response.data.nombre));
+        }
+      } catch (error) {
+        console.error('Error cargando plantel:', error);
+
+        if (active) {
+          setPlantelPrefijo('');
+          setError('No se pudo obtener el prefijo del plantel.');
+        }
+      }
+    }
+
+    void loadPlantel();
+
+    return () => {
+      active = false;
+    };
+  }, [creatorPlantelId]);
+
 
 
   useEffect(() => {
@@ -90,6 +134,93 @@ export default function CreateGroupModal({
 
     void loadMaterias();
   }, []);
+
+  useEffect(() => {
+    if (isEditing) return;
+
+    let active = true;
+
+    async function generarClaveGrupo() {
+      if (!materia[0] || !creatorPlantelId || !plantelPrefijo) {
+        setClaveGrupo('');
+        return;
+      }
+
+      const materiaSeleccionada = materiasBD.find(
+        (item) => item.nombre === materia[0],
+      );
+
+      if (!materiaSeleccionada?.prefijo) {
+        setClaveGrupo('');
+        setError('La materia seleccionada no tiene un prefijo configurado.');
+        return;
+      }
+
+      setGenerandoClave(true);
+      setClaveGrupo('');
+      setError('');
+
+      try {
+        const response = await apiClient.get<Array<{ claveGrupo: string }>>(
+          '/api/grupos',
+          {
+            params: { plantelId: creatorPlantelId },
+          },
+        );
+
+        if (!active) return;
+
+        const prefijoMateria = materiaSeleccionada.prefijo
+          .trim()
+          .toUpperCase();
+
+        const claveBase = `${prefijoMateria}-${plantelPrefijo}`;
+
+        const letrasOcupadas = new Set(
+          (response.data ?? [])
+            .map((grupo) => grupo.claveGrupo?.trim().toUpperCase() ?? '')
+            .filter((clave) => clave.startsWith(`${claveBase}-`))
+            .map((clave) => clave.slice(claveBase.length + 1))
+            .filter((letra) => /^[A-Z]$/.test(letra)),
+        );
+
+        const letraDisponible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+          .split('')
+          .find((letra) => !letrasOcupadas.has(letra));
+
+        if (!letraDisponible) {
+          setError('Ya se utilizaron todas las letras disponibles para esta materia y plantel.');
+          setClaveGrupo('');
+          return;
+        }
+
+        setClaveGrupo(`${claveBase}-${letraDisponible}`);
+      } catch (error) {
+        console.error('Error generando clave:', error);
+
+        if (active) {
+          setClaveGrupo('');
+          setError('No se pudo generar la clave del grupo.');
+        }
+      } finally {
+        if (active) {
+          setGenerandoClave(false);
+        }
+      }
+    }
+
+    void generarClaveGrupo();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    materia,
+    materiasBD,
+    creatorPlantelId,
+    plantelPrefijo,
+    isEditing,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -123,7 +254,11 @@ export default function CreateGroupModal({
     setError('');
 
     if (!materia[0] || !claveGrupo.trim()) {
-      setError('Captura materia y clave del grupo');
+      setError('Seleccione una materia y se generará la clave de grupo');
+      return;
+    }
+    if(generandoClave){
+      setError('Espera a que termine la generación de la clave de grupo')
       return;
     }
 
@@ -186,7 +321,7 @@ export default function CreateGroupModal({
                 className="create-group-input"
                 value={groupToEdit.nombre}
                 readOnly
-                disabled
+                disabled 
                 style={{ cursor: 'not-allowed' }}
               />
             </label>
@@ -204,9 +339,19 @@ export default function CreateGroupModal({
             <input
               className="create-group-input"
               value={claveGrupo}
-              onChange={(event) => setClaveGrupo(event.target.value)}
-              placeholder="Ejemplo: MAT-1A"
+              readOnly
+              disabled={isEditing}
+              placeholder={generandoClave ? 'Generando clave...' : 'Se genera automáticamente'}
+              style={{cursor: 'not-allowed'}}
             />
+
+              {!isEditing && (
+                <small className="text-secondary">
+                  {generandoClave
+                    ? 'Buscando la siguiente clave disponible...'
+                    : 'La clave se asigna automáticamente al seleccionar la materia.'}
+                </small>
+              )}
           </label>
 
           <label className="create-group-field">
@@ -254,7 +399,7 @@ export default function CreateGroupModal({
               Cancelar
             </button>
 
-            <button type="submit" className="create-group-submit">
+            <button type="submit" className="create-group-submit" disabled={!isEditing && (generandoClave || !claveGrupo)}>
               {isEditing ? 'Guardar' : 'Crear'}
             </button>
           </article>
