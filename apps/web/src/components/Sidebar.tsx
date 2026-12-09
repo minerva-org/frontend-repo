@@ -169,18 +169,20 @@ export default function Sidebar({
 
 
   const claseAside = esMovil
-    ? `offcanvas offcanvas-start ${mobileOpen ? 'show' : ''}`
-    : esTablet
-      ? 'position-fixed top-0 bottom-0'
-      : 'align-self-start vh-100';
+  ? `offcanvas offcanvas-start ${mobileOpen ? 'show' : ''}`
+  : esTablet
+    ? collapsed
+      ? 'position-sticky top-0 align-self-start'
+      : 'position-fixed top-0 bottom-0 start-0'
+    : 'align-self-start vh-100';
 
   const estiloAside: CSSProperties = esMovil
-    ? ({
-        '--bs-offcanvas-width': 'min(17.5rem, 85vw)',
-      } as CSSProperties)
-    : esTablet
-      ? { zIndex: 1045 }
-      : { position: 'sticky', top:0, zIndex:40};
+  ? ({
+      '--bs-offcanvas-width': 'min(17.5rem, 85vw)',
+    } as CSSProperties)
+  : esTablet
+    ? { zIndex: collapsed ? 40 : 1045 }
+    : { position: 'sticky', top: 0, zIndex: 40 };
 
   return (
     <>
