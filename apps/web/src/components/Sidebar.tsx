@@ -174,7 +174,7 @@ export default function Sidebar({
     ? collapsed
       ? 'position-sticky top-0 align-self-start'
       : 'position-fixed top-0 bottom-0 start-0'
-    : 'align-self-start vh-100';
+    : 'align-self-start vh-100 flex-shrink-0';
 
   const estiloAside: CSSProperties = esMovil
   ? ({
