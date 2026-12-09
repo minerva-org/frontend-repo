@@ -1,5 +1,6 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+
 import Toast, {type ToastData } from '../components/common/Toast.tsx';
 
 import {
@@ -102,6 +103,8 @@ export default function Periodos() {
 
   const [mostrarModalEdicion, setMostrarModalEdicion] = useState(false);
   const[periodoEditando, setPeriodoEditando] = useState<Periodo | null>(null);
+
+  const [mostrarModalDesactivacion, setMostrarModalDesactivacion] = useState(false);
 
   const [fechaEdicion,setFechaEdicion] = useState({fechaInicio: '', fechaFin: '', });
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
@@ -228,10 +231,22 @@ function cerrarModalEdicion() {
   setErrorEdicion('');
 }
 
-async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
+async function guardarEdicion(event: SubmitEvent) {
   event.preventDefault();
 
   if (!periodoEditando) return;
+
+  const mismasFechas = fechaEdicion.fechaInicio === (periodoEditando.fechaInicio || '') && fechaEdicion.fechaFin === (periodoEditando.fechaFin || '');
+
+  if (mismasFechas) {
+    setMostrarModalEdicion(false);
+    setPeriodoEditando(null);
+    setToast({
+      mensaje: 'No se realizaste cambios en las fechas del periodo.',
+      tipo: 'advertencia',
+    });
+    return;
+  }
 
   if (fechaEdicion.fechaInicio >= fechaEdicion.fechaFin) {
     setErrorEdicion(
@@ -305,6 +320,7 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
       const configuracion = await desactivarPeriodo();
 
       setConfiguracionPeriodo(configuracion);
+      setMostrarModalDesactivacion(false);
 
       setToast({
         mensaje: 'El periodo académico se desactivó correctamente.',
@@ -312,7 +328,10 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
       });
     } catch (error: unknown) {
       setToast({
-        mensaje: obtenerMensajeError(error, 'No fue posible desactivar el periodo.'),
+        mensaje: obtenerMensajeError(
+          error,
+          'No fue posible desactivar el periodo.',
+        ),
         tipo: 'error',
       });
     } finally {
@@ -406,7 +425,7 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
               <button
                 type="button"
                 className="btn btn-outline-danger"
-                onClick={manejarDesactivacion}
+                onClick={() => setMostrarModalDesactivacion(true)}
                 disabled={procesando}
               >
                 {procesando ? (<span className="spinner-border spinner-border-sm me-2"></span>)
@@ -885,6 +904,87 @@ async function guardarEdicion(event: React.FormEvent<HTMLFormElement>) {
           ></article>
         </>
       )}
+
+
+    {/* Modal de confirmación de desactivación */}
+    {mostrarModalDesactivacion && periodoActual && (
+      <>
+        <article
+          className="modal fade show d-block"
+          tabIndex={-1}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="tituloDesactivarPeriodo"
+        >
+          <article className="modal-dialog modal-dialog-centered">
+            <article className="modal-content border-0 shadow rounded-4 overflow-hidden">
+              <article
+                className="modal-header text-white"
+                style={{ backgroundColor: 'var(--ar-profundo)' }}
+              >
+                <h5
+                  className="modal-title fw-bold text-white"
+                  id="tituloDesactivarPeriodo"
+                >
+                  Desactivar periodo académico
+                </h5>
+              </article>
+
+              <article className="modal-body py-4">
+                <p className="mb-2">
+                  ¿Estás seguro de que deseas desactivar el periodo{' '}
+                  <strong>
+                    {periodoActual.descripcion} {periodoActual.curso}
+                  </strong>?
+                </p>
+
+                <p className="text-secondary mb-0">
+                  El sistema dejará de utilizar este periodo como periodo
+                  académico activo. Esta acción no elimina su información
+                  ni su historial.
+                </p>
+              </article>
+
+              <article className="modal-footer border-0">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setMostrarModalDesactivacion(false)}
+                  disabled={procesando}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={procesando}
+                  onClick={async () => {
+                    await manejarDesactivacion();
+                    // El modal se cierra únicamente si la operación tuvo éxito.
+                  }}
+                >
+                  {procesando ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" />
+                      Desactivando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-power me-2" />
+                      Confirmar desactivación
+                    </>
+                  )}
+                </button>
+              </article>
+            </article>
+          </article>
+        </article>
+
+        <article className="modal-backdrop fade show" />
+      </>
+    )}
+
 
     </main>
   );
