@@ -304,7 +304,7 @@ export default function Materias() {
     <article className="min-vh-100" style={{ color: 'var(--seige-texto)' }}>
       {/* Barra superior */}
       <header
-        className="sticky-top d-flex align-items-center gap-3 px-3 py-2 text-white"
+        className="sticky-top z-3 d-flex align-items-center gap-3 px-3 py-2 text-white"
         style={{ background: 'var(--ar-profundo)' }}
       >
         <button
