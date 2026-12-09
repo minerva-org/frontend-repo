@@ -1,3 +1,4 @@
+import { etiquetaTema, etiquetaUnidad } from './curriculoNumeracion';
 import type {
   ConceptoCatalogo,
   CurriculoGrupoCatalogo,
@@ -78,4 +79,67 @@ export function conceptosConContenido(curriculo: CurriculoGrupoCatalogo) {
             })),
         ),
     );
+}
+
+export interface PoolSubtema {
+  id: string;
+  nombre: string;
+}
+
+export interface PoolTema {
+  id: string;
+  etiqueta: string;
+  subtemas: PoolSubtema[];
+}
+
+export interface PoolUnidad {
+  id: string;
+  etiqueta: string;
+  temas: PoolTema[];
+}
+
+/**
+ * Árbol para elegir subtemas del quiz: solo unidades, temas y subtemas activos
+ * con contenido (los demás no pueden generar preguntas). Etiquetas numeradas.
+ */
+export function poolContenidoQuiz(curriculo: CurriculoGrupoCatalogo): PoolUnidad[] {
+  return (curriculo.unidades ?? [])
+    .filter((unidad) => unidad.activo !== false)
+    .map((unidad, indiceUnidad) => {
+      const numeroUnidad = unidad.numero ?? indiceUnidad + 1;
+      const temas = (unidad.temas ?? [])
+        .filter((tema) => tema.activo !== false)
+        .map((tema, indiceTema) => ({
+          id: tema.id,
+          etiqueta: etiquetaTema(tema.nombre, tema.numero ?? indiceTema + 1, numeroUnidad),
+          subtemas: (tema.conceptos ?? [])
+            .filter((concepto) =>
+              concepto.activo !== false && (concepto.contenidos ?? []).length > 0)
+            .map((concepto) => ({ id: concepto.id, nombre: concepto.nombre })),
+        }))
+        .filter((tema) => tema.subtemas.length > 0);
+      return {
+        id: unidad.id,
+        etiqueta: etiquetaUnidad(unidad.nombre, numeroUnidad),
+        temas,
+      };
+    })
+    .filter((unidad) => unidad.temas.length > 0);
+}
+
+/**
+ * Frase que se agrega al prompt con los subtemas elegidos. Los nombres van
+ * exactos: el intérprete del quiz limita el alcance a los subtemas que el prompt
+ * menciona literalmente.
+ */
+export function fraseSubtemas(nombres: string[]): string {
+  if (nombres.length === 0) return '';
+  return nombres.length === 1
+    ? `Incluye solo el subtema: ${nombres[0]}.`
+    : `Incluye solo estos subtemas: ${nombres.join(', ')}.`;
+}
+
+/** Prompt final: lo que escribió el usuario más la frase de subtemas. */
+export function promptConSubtemas(prompt: string, nombres: string[]): string {
+  return [prompt.trim(), fraseSubtemas(nombres)].filter(Boolean).join('\n');
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CurriculoGrupoCatalogo } from '../types/QuizTypes';
-import { conceptosConContenido, mapearCurriculoQuiz } from './quizCurriculo';
+import {
+  conceptosConContenido,
+  mapearCurriculoQuiz,
+  poolContenidoQuiz,
+  promptConSubtemas,
+} from './quizCurriculo';
 
 describe('conceptosConContenido', () => {
   const concepto = (id: string, activo: boolean, contenidos: Array<{ id: string; descripcion: string }>) => ({
@@ -176,5 +181,55 @@ describe('mapearCurriculoQuiz', () => {
       temaId: 'TG-1',
       idConceptoOrigen: 'CON-1',
     });
+  });
+});
+
+describe('poolContenidoQuiz y promptConSubtemas', () => {
+  const con = [{ id: 'K', descripcion: 'x' }];
+  const curriculo: CurriculoGrupoCatalogo = {
+    idGrupo: 'G',
+    unidades: [
+      {
+        id: 'U1', nombre: 'Estructuras', numero: 1, activo: true,
+        temas: [
+          {
+            id: 'T1', nombre: 'Pilas', numero: 1, idUnidadGrupo: 'U1', activo: true,
+            conceptos: [
+              { id: 'C1', nombre: 'Push', idTemaGrupo: 'T1', activo: true, contenidos: con },
+              { id: 'C2', nombre: 'Pop', idTemaGrupo: 'T1', activo: true, contenidos: [] },
+            ],
+          },
+          {
+            id: 'T2', nombre: 'Colas', numero: 2, idUnidadGrupo: 'U1', activo: true,
+            conceptos: [{ id: 'C3', nombre: 'Enqueue', idTemaGrupo: 'T2', activo: true, contenidos: [] }],
+          },
+        ],
+      },
+      {
+        id: 'U2', nombre: 'Grafos', numero: 2, activo: true,
+        temas: [{
+          id: 'T3', nombre: 'BFS', numero: 1, idUnidadGrupo: 'U2', activo: true,
+          conceptos: [{ id: 'C4', nombre: 'Cola', idTemaGrupo: 'T3', activo: false, contenidos: con }],
+        }],
+      },
+    ],
+    fuentes: [],
+  };
+
+  // Input: U1 con un tema con contenido y otro sin; U2 solo con un subtema inactivo.
+  // Resultado esperado: solo U1 › 1.1 Pilas › Push.
+  it('deja solo unidades, temas y subtemas activos con contenido, numerados', () => {
+    expect(poolContenidoQuiz(curriculo)).toEqual([{
+      id: 'U1',
+      etiqueta: 'Unidad 1 · Estructuras',
+      temas: [{ id: 'T1', etiqueta: '1.1 Pilas', subtemas: [{ id: 'C1', nombre: 'Push' }] }],
+    }]);
+  });
+
+  it('agrega los subtemas elegidos al prompt con sus nombres exactos', () => {
+    expect(promptConSubtemas('  5 preguntas ', ['Push', 'Pop']))
+      .toBe('5 preguntas\nIncluye solo estos subtemas: Push, Pop.');
+    expect(promptConSubtemas('', ['Push'])).toBe('Incluye solo el subtema: Push.');
+    expect(promptConSubtemas('Hola', [])).toBe('Hola');
   });
 });

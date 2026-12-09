@@ -7,7 +7,13 @@ import TaskGeneratingOverlay from '../components/common/TaskGeneratingOverlay.ts
 import Toast, { type ToastData } from '../components/common/Toast.tsx';
 import { apiClient } from '../services/ApiClient';
 import '../styles/QuizNuevo.css';
-import { conceptosConContenido, mapearCurriculoQuiz } from '../utils/quizCurriculo';
+import {
+  conceptosConContenido,
+  mapearCurriculoQuiz,
+  poolContenidoQuiz,
+  promptConSubtemas,
+} from '../utils/quizCurriculo';
+import QuizContenidoPool from '../components/quizzes/QuizContenidoPool.tsx';
 import { esPromptFueraDeAlcance, mensajeAdvertenciaQuiz } from '../utils/quizResumen';
 import { etiquetaTema, etiquetaUnidad } from '../utils/curriculoNumeracion';
 import { useTaskPolling } from '../hooks/useTaskPolling';
@@ -97,6 +103,8 @@ export default function QuizNuevo() {
   const [nombreGrupo, setNombreGrupo] = useState('');
   const [quizPrompt, setQuizPrompt] = useState('');
   const [quizCurriculo, setQuizCurriculo] = useState<CurriculoGrupoCatalogo | null>(null);
+  /** Subtemas elegidos en el pool; se agregan al prompt al generar. */
+  const [subtemasQuiz, setSubtemasQuiz] = useState<string[]>([]);
   const [toast, setToast] = useState<ToastData | null>(null);
   const cerrarToast = useCallback(() => { setToast(null);}, []);
 
@@ -128,6 +136,10 @@ export default function QuizNuevo() {
   const hayConceptosConContenido = useMemo(
     () => quizCurriculo !== null
       && conceptosConContenido(quizCurriculo).length > 0,
+    [quizCurriculo],
+  );
+  const poolQuiz = useMemo(
+    () => (quizCurriculo ? poolContenidoQuiz(quizCurriculo) : []),
     [quizCurriculo],
   );
 
@@ -380,6 +392,15 @@ export default function QuizNuevo() {
     setPreguntas((prev) => prev.map((pregunta) => (pregunta.id === id ? { ...pregunta, ...cambios } : pregunta)));
   }
 
+  /** Nombres de los subtemas elegidos que siguen existiendo en el currículo. */
+  function nombresSubtemasQuiz(): string[] {
+    const nombres = new Map(
+      poolQuiz.flatMap((unidad) =>
+        unidad.temas.flatMap((tema) => tema.subtemas.map((s) => [s.id, s.nombre] as const))),
+    );
+    return subtemasQuiz.flatMap((id) => (nombres.has(id) ? [nombres.get(id)!] : []));
+  }
+
   async function generarPreguntas() {
     if (!code) {
       setError('No se pudo identificar el grupo.');
@@ -402,7 +423,7 @@ export default function QuizNuevo() {
     quizPolling.begin();
     try {
       const tareaId = await createQuizGenerationTask(code, {
-        prompt: quizPrompt.trim()
+        prompt: promptConSubtemas(quizPrompt, nombresSubtemasQuiz())
           || 'Genera 10 preguntas variadas, combinando verdadero/falso y opcion multiple.',
         arbol: quizCurriculo,
       });
@@ -901,6 +922,15 @@ export default function QuizNuevo() {
                 ? 'Generando preguntas...'
                 : 'Generar preguntas y respuestas'}
             </button>
+            <QuizContenidoPool
+              unidades={poolQuiz}
+              seleccionados={subtemasQuiz}
+              onChange={(ids) => {
+                setSubtemasQuiz(ids);
+                setOrientacionPrompt(null);
+              }}
+              disabled={generandoPreguntas}
+            />
             {orientacionPrompt && (
               <div className="alert alert-info d-flex align-items-start gap-2 mb-0 qn-ai-orientacion" role="status">
                 <i className="bi bi-info-circle-fill mt-1"></i>
