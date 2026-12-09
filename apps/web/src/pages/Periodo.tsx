@@ -430,6 +430,18 @@ async function guardarEdicion(event: SubmitEvent) {
                         Configurado anticipadamente
                       </span>
                     )}
+
+                  {periodoActual.fechaFin &&
+                    hoy >= periodoActual.fechaFin &&
+                    !siguientePeriodo && (
+                      <div className="alert alert-info d-flex align-items-center gap-2 mt-3 mb-0">
+                        <i className="bi bi-info-circle-fill"></i>
+                        <div>
+                          <strong>No hay un periodo siguiente disponible.</strong>
+                          {' '}Debes registrar el próximo periodo académico antes de poder realizar el cambio.
+                        </div>
+                      </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -448,8 +460,10 @@ async function guardarEdicion(event: SubmitEvent) {
                 onClick={() => setMostrarModalDesactivacion(true)}
                 disabled={procesando}
               >
-                {procesando ? (<span className="spinner-border spinner-border-sm me-2"></span>)
-                : (<i className="bi bi-power me-2"></i>
+                {procesando ? (
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                ) : (
+                  <i className="bi bi-arrow-left-right me-2"></i>
                 )}
                 Desactivar periodo
               </button>
