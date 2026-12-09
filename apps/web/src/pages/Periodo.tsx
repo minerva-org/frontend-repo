@@ -7,7 +7,7 @@ import {
   obtenerPeriodos,
   crearPeriodo,
   obtenerPeriodoActual,
-  desactivarPeriodo,
+  cambiarPeriodoActual,
   actualizarPeriodo,
   eliminarPeriodo,
 } from '../services/periodoService';
@@ -44,7 +44,11 @@ function formatearFecha(fecha: string | null): string {
   });
 }
 
-function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
+function obtenerEstadoPeriodo(
+  periodo: Periodo,
+  hoy: string,
+  esPeriodoActual: boolean,
+) {
   if (!periodo.fechaInicio || !periodo.fechaFin) {
     return {
       texto: 'Fechas pendientes',
@@ -54,7 +58,7 @@ function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
 
   if (hoy < periodo.fechaInicio) {
     return {
-      texto: 'Próximo',
+      texto: esPeriodoActual ? 'Activo (próximo)' : 'Próximo',
       clase: 'text-bg-warning',
     };
   }
@@ -62,12 +66,12 @@ function obtenerEstadoPeriodo(periodo: Periodo, hoy: string) {
   if (hoy > periodo.fechaFin) {
     return {
       texto: 'Finalizado',
-      clase: 'text-bg-success ',
+      clase: 'text-bg-secondary',
     };
   }
 
   return {
-    texto: 'En curso',
+    texto: esPeriodoActual ? 'Activo' : 'En curso',
     clase: 'text-bg-success',
   };
 }
@@ -313,24 +317,28 @@ async function guardarEdicion(event: SubmitEvent) {
     }
   }
 
-  async function manejarDesactivacion() {
+  async function manejarCambioPeriodo() {
+    if (!siguientePeriodo) return;
+
     try {
       setProcesando(true);
 
-      const configuracion = await desactivarPeriodo();
+      const configuracion = await cambiarPeriodoActual(siguientePeriodo.id);
 
       setConfiguracionPeriodo(configuracion);
       setMostrarModalDesactivacion(false);
 
       setToast({
-        mensaje: 'El periodo académico se desactivó correctamente.',
+        mensaje: `El periodo cambió correctamente a ${siguientePeriodo.descripcion} ${siguientePeriodo.curso}.`,
         tipo: 'exito',
       });
+
+      await cargarDatos();
     } catch (error: unknown) {
       setToast({
         mensaje: obtenerMensajeError(
           error,
-          'No fue posible desactivar el periodo.',
+          'No fue posible cambiar el periodo académico.',
         ),
         tipo: 'error',
       });
@@ -343,12 +351,24 @@ async function guardarEdicion(event: SubmitEvent) {
     (periodo) => periodo.id === configuracionPeriodo?.valor,
   );
 
+  const siguientePeriodo = periodoActual?.fechaFin  ? periodos.filter(
+        (periodo) =>
+          periodo.fechaInicio &&
+          periodo.fechaFin &&
+          periodo.fechaInicio > periodoActual.fechaFin,
+      )
+      .sort((a, b) =>
+        a.fechaInicio.localeCompare(b.fechaInicio),
+      )[0] ?? null
+  : null;
 
 
-  const puedeDesactivar = Boolean(
-    periodoActual?.fechaFin &&
-    hoy >= periodoActual.fechaFin,
-  );
+
+  const puedeCambiarPeriodo = Boolean(
+  periodoActual?.fechaFin &&
+  hoy >= periodoActual.fechaFin &&
+  siguientePeriodo,
+);
 
   return (
     <main className="container-fluid py-4">
@@ -398,10 +418,10 @@ async function guardarEdicion(event: SubmitEvent) {
 
                   <span
                     className={`badge ${
-                      obtenerEstadoPeriodo(periodoActual, hoy).clase
+                      obtenerEstadoPeriodo(periodoActual, hoy,true).clase
                     }`}
                   >
-                    {obtenerEstadoPeriodo(periodoActual, hoy).texto}
+                    {obtenerEstadoPeriodo(periodoActual, hoy,true).texto}
                   </span>
 
                   {periodoActual.fechaInicio &&
@@ -421,7 +441,7 @@ async function guardarEdicion(event: SubmitEvent) {
               )}
             </article>
 
-            {!cargando && periodoActual && puedeDesactivar && (
+            {!cargando && periodoActual && puedeCambiarPeriodo && (
               <button
                 type="button"
                 className="btn btn-outline-danger"
@@ -486,8 +506,8 @@ async function guardarEdicion(event: SubmitEvent) {
 
                 <tbody>
                   {periodos.map((periodo) => {
-                    const estado = obtenerEstadoPeriodo(periodo, hoy);
                     const esPeriodoActual = configuracionPeriodo?.valor === periodo.id;
+                    const estado = obtenerEstadoPeriodo(periodo, hoy,esPeriodoActual);
 
 
                     return (
@@ -940,7 +960,7 @@ async function guardarEdicion(event: SubmitEvent) {
 
                 <p className="text-secondary mb-0">
                   El sistema dejará de utilizar este periodo como periodo
-                  académico activo. Esta acción no elimina su información
+                  académico activo y activara el mas próximo. Esta acción no elimina su información
                   ni su historial.
                 </p>
               </article>
@@ -960,7 +980,7 @@ async function guardarEdicion(event: SubmitEvent) {
                   className="btn btn-danger"
                   disabled={procesando}
                   onClick={async () => {
-                    await manejarDesactivacion();
+                    await manejarCambioPeriodo();
                     // El modal se cierra únicamente si la operación tuvo éxito.
                   }}
                 >
