@@ -21,6 +21,7 @@ import TaskGeneratingOverlay from '../common/TaskGeneratingOverlay.tsx';
 import { type ToastData } from '../common/Toast.tsx';
 import CurriculoCanvasEditor from '../curriculo/CurriculoCanvasEditor.tsx';
 import CurriculoDetallePanel from '../curriculo/CurriculoDetallePanel.tsx';
+import CurriculoReplaceConfirm from '../curriculo/CurriculoReplaceConfirm.tsx';
 import { apiClient } from '../../services/ApiClient.ts';
 import { validarMetadatosMateria } from '../../utils/materiaMetadatos.ts';
 import { useTaskPolling } from '../../hooks/useTaskPolling.ts';
@@ -183,6 +184,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [confirmarReemplazo, setConfirmarReemplazo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const extraccionControllerRef = useRef<AbortController | null>(null);
   const [extraccionProgreso, setExtraccionProgreso] =
@@ -337,13 +339,14 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       });
       return;
     }
-    if ((tree.hijos ?? []).length > 0
-        && !window.confirm(
-          'El nuevo plan reemplazará por completo el árbol actual, incluidos los cambios manuales.',
-        )) {
+    if ((tree.hijos ?? []).length > 0) {
+      setConfirmarReemplazo(true);
       return;
     }
+    await iniciarExtraccion(archivo);
+  };
 
+  const iniciarExtraccion = async (archivo: File) => {
     setToast(null);
     setGenerando(true);
     setExtraccionProgreso('Preparando el documento');
@@ -570,6 +573,15 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
             archivo?.name,
           ].filter(Boolean).join(' • ')}
           onCancel={cancelExtraction}
+        />
+        <CurriculoReplaceConfirm
+          open={confirmarReemplazo}
+          fileName={archivo?.name}
+          onCancel={() => setConfirmarReemplazo(false)}
+          onConfirm={() => {
+            setConfirmarReemplazo(false);
+            if (archivo) void iniciarExtraccion(archivo);
+          }}
         />
       </CurriculoCanvasEditor>
     </article>
