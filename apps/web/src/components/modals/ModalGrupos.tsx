@@ -321,7 +321,7 @@ export default function CreateGroupModal({
                 className="create-group-input"
                 value={groupToEdit.nombre}
                 readOnly
-                disabled
+                disabled 
                 style={{ cursor: 'not-allowed' }}
               />
             </label>
@@ -340,6 +340,7 @@ export default function CreateGroupModal({
               className="create-group-input"
               value={claveGrupo}
               readOnly
+              disabled={isEditing}
               placeholder={generandoClave ? 'Generando clave...' : 'Se genera automáticamente'}
               style={{cursor: 'not-allowed'}}
             />
