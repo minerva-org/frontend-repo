@@ -346,13 +346,13 @@
 }
 
 .groups-icon-action-danger {
-  color: #fff;
-  background: #b42318;
+  color: #b42318;
+  background: #fff;
   border-color: #b42318;
 }
 
 .groups-icon-action-danger:hover {
-  background: #912018;
+  background: #f0cdca;
 }
 
 .groups-empty {

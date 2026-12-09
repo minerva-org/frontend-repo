@@ -327,7 +327,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  background: color-mix(in srgb, white 96%, var(--ar-neblina));
+  background: var(--seige-superficie);
   border: 1px solid color-mix(in srgb, var(--ar-acero) 48%, white);
   border-radius: 0.55rem;
   overflow: hidden;
@@ -356,7 +356,7 @@
   font-family: sans-serif;
   font-size: 1rem;
   color: var(--seige-texto);
-  background: color-mix(in srgb, white 96%, var(--ar-neblina));
+  background: var(--seige-superficie);
   border: 1px solid color-mix(in srgb, var(--ar-acero) 48%, white);
   border-radius: 0.55rem;
   min-height: 2.75rem;

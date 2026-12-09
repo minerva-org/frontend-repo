@@ -57,3 +57,8 @@
     height: 220px;
   }
 }
+
+.form-control,
+.form-select {
+  background-color: var(--seige-superficie);
+}
