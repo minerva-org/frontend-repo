@@ -2,6 +2,7 @@ import type { MetricsAssistantScope } from './metricsAssistantService';
 
 export const TITULO_METRICAS_PLANTEL = 'Métricas del plantel';
 export const TITULO_METRICAS_INSTITUCION = 'Métricas de la institución';
+export const TITULO_METRICAS_DOCENTE = 'Métricas de mis grupos'
 
 export interface ScopeMetricas {
   titulo: string;
@@ -17,6 +18,8 @@ export function scopeMetricas(role: string | null | undefined): ScopeMetricas {
     case 'directorPlantel':
     case 'coordinador':
       return { titulo: TITULO_METRICAS_PLANTEL, asistente: 'PLANTEL' };
+    case 'docente':
+      return {titulo: TITULO_METRICAS_DOCENTE}
     default:
       return { titulo: TITULO_METRICAS_PLANTEL };
   }

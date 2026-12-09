@@ -6,7 +6,10 @@ import {
   LinearScale,
   Tooltip,
 } from 'chart.js';
+import { useEffect, useState } from 'react';
+
 import LeyendaGrafica from './LeyendaGrafica';
+//import { color } from 'chart.js/helpers';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
 
@@ -17,6 +20,7 @@ interface GraficaIncidenciasPreguntasProps {
   }>;
 }
 
+
 export default function GraficaIncidenciasPreguntas({
   preguntas,
 }: GraficaIncidenciasPreguntasProps) {
@@ -24,6 +28,15 @@ export default function GraficaIncidenciasPreguntas({
     (sum, pregunta) => sum + pregunta.incidencias,
     0,
   );
+
+  const [colorIncidencias, setColorIncidencias] = useState('#dc3545');
+
+useEffect(() => {
+  const estilos = getComputedStyle(document.documentElement);
+  setColorIncidencias(estilos.getPropertyValue('--seige-alerta').trim() || '#dc3545');
+}, []);
+
+
 
   return (
     <section className="card h-100 border rounded-3 shadow-sm"
@@ -46,7 +59,9 @@ export default function GraficaIncidenciasPreguntas({
                 datasets: [{
                   label: 'Incidencias',
                   data: preguntas.map((pregunta) => pregunta.incidencias),
-                  backgroundColor: 'var(--seige-alerta)',
+                  backgroundColor: 'rgba(220,160,120,0.9)',
+                  borderColor: colorIncidencias,
+                  borderWidth: 2,
                   borderRadius: 6,
                   maxBarThickness: 42,
                 }],
@@ -73,7 +88,7 @@ export default function GraficaIncidenciasPreguntas({
         </article>
         <LeyendaGrafica
           items={[{
-            color: '#243c4c',
+            color: 'rgba(220,160,120,0.9)',
             label: 'Incidencias',
             description: 'Suma de cambios de pantalla reportados para la pregunta.',
           }]}
