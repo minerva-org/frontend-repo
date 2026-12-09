@@ -64,6 +64,7 @@ export default function Planteles() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [confirmDeactivate, setConfirmDeactivate] = useState<Plantel | null>(null);
+  const [confirmActivate, setConfirmActivate] = useState<Plantel | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   const cerrarToast = useCallback(() => { setToast(null);}, []);
 
@@ -305,6 +306,7 @@ export default function Planteles() {
       setToast({
         mensaje:'Plantel reactivado correctamente.',
         tipo:'exito'});
+        setConfirmActivate(null);
     } catch {
       setToast({
         mensaje:'No se pudo reactivar el plantel.',
@@ -398,7 +400,7 @@ export default function Planteles() {
                         className={`pl-btn ${plantel.activo ? 'pl-btn-danger' : 'pl-btn-success'}`}
                         type="button"
                         disabled={loading}
-                        onClick={() => plantel.activo ? setConfirmDeactivate(plantel) :void handleActivate(plantel)}
+                        onClick={() => plantel.activo ? setConfirmDeactivate(plantel) : setConfirmActivate(plantel)}
                       >
                         {plantel.activo ? 'Desactivar' :'Reactivar'}
                       </button>
@@ -491,6 +493,87 @@ export default function Planteles() {
             </article>,
             document.body,
           )}
+
+      {confirmActivate &&
+        createPortal(
+          <article
+            className="modal show d-block"
+            tabIndex={-1}
+            role="presentation"
+            onClick={() => {
+              if(!loading) setConfirmActivate(null)}}
+            style={{
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              zIndex: 1055,
+            }}
+            
+          >
+            <article
+              className="modal-dialog modal-dialog-centered"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="pl-activate-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <article className="modal-content border-0 shadow rounded-4 overflow-hidden">
+                <header
+                  className="modal-header text-white"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, var(--ar-profundo, #17324d), var(--ar-azul, #287ca5))',
+                  }}
+                >
+                  <article>
+                    <h5
+                      id="pl-activate-title"
+                      className="modal-title fw-bold text-white"
+                    >
+                      Confirmar reactivación
+                    </h5>
+
+                    <p className="mb-0 small text-white opacity-75">
+                      {confirmActivate.nombre}
+                    </p>
+                  </article>
+                </header>
+
+                <section className="modal-body py-4">
+                  <p className="mb-2">
+                    ¿Deseas reactivar el plantel{' '}
+                    <strong>{confirmActivate.nombre}</strong>?
+                  </p>
+
+                  <p className="mb-0">
+                    El plantel volverá a estar disponible en el sistema.
+                  </p>
+                </section>
+
+                <footer className="modal-footer border-0 pt-0">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {if(!loading) setConfirmActivate (null)}}
+                    disabled={loading}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-success"
+                    disabled={loading}
+                    onClick={() => {
+                      void handleActivate(confirmActivate);
+                    }}
+                  >
+                    {loading ? 'Reactivando...' : 'Reactivar'}
+                  </button>
+                </footer>
+              </article>
+            </article>
+          </article>,
+          document.body,
+        )}
 
       <Toast toast={toast} onCerrar={cerrarToast}/>
     </article>
