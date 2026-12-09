@@ -52,6 +52,17 @@
   --bs-border-color: var(--seige-borde);
 }
 
+/* Las tablas de Bootstrap heredan --bs-body-bg (el fondo de la página).
+   Se igualan a las tablas de los catálogos: cuerpo blanco y encabezado suave. */
+.table {
+  --bs-table-bg: var(--seige-superficie);
+}
+.table > thead > tr > th {
+  color: var(--ar-acero);
+  background: color-mix(in srgb, var(--ar-neblina) 12%, white);
+  border-bottom: 1px solid var(--seige-borde);
+}
+
   /* Botones principales */
 .btn-primary {
   --bs-btn-bg: var(--ar-profundo);
