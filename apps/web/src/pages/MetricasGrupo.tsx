@@ -102,6 +102,7 @@ export default function MetricasGrupo() {
         <button
           type="button"
           className="btn btn-link p-0 text-decoration-none mb-4"
+          style={{color: 'var(--ar-profundo)'}}
           onClick={volverAlGrupo}
         >
           <i className="bi bi-arrow-left me-2" />
@@ -124,7 +125,8 @@ export default function MetricasGrupo() {
     >
       <button
         type="button"
-        className="btn btn-link p-0 text-decoration-none mb-4"
+        className="btn btn-link p-0 text-decoration-none mb-4 "
+        style={{color: 'var(--ar-profundo)'}}
         onClick={volverAlGrupo}
       >
         <i className="bi bi-arrow-left me-2" />
