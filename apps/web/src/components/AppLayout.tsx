@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 
 export default function AppLayout() {
   const { role } = useAuth();
+  const esAlumno = role === 'alumno';
 
   return (
     <SidebarProvider>
@@ -14,13 +15,19 @@ export default function AppLayout() {
         <AppSidebar />
 
         <main
-          className={`flex-grow-1 ${
-            role === 'alumno' ? 'w-100' : 'me-5'
-          }`}
+          className="flex-grow-1"
           style={{ minWidth: 0 }}
         >
           <Outlet />
         </main>
+
+        {!esAlumno && (
+          <div
+            className="flex-shrink-0 d-none d-lg-block"
+            style={{ width: '11rem' }}
+            aria-hidden="true"
+          />
+        )}
 
         <ContextSidebars />
       </article>
