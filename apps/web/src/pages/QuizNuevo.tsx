@@ -1083,7 +1083,7 @@ export default function QuizNuevo() {
                 <article className="qn-field">
                   <span className="qn-field-label">Opciones de respuesta — cada pregunta tiene una sola respuesta válida</span>
                   <small className="text-secondary d-block mb-2">
-                    Las opciones se muestran a los alumnos en un orden aleatorio.
+                    Las preguntas y sus opciones se muestran a cada alumno en un orden aleatorio.
                   </small>
                   {pregunta.opciones.map((opcion, opIndex) => (
                     <article key={opcion.id} className="qn-opcion-row">

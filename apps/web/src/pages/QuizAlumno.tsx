@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../services/ApiClient';
+import { registrarCambioPantalla } from '../services/CambiosPantallaService';
 
 import type {
     QuizBackend,
@@ -41,21 +42,22 @@ export default function QuizResolve() {
     const [envioAutomatico, setEnvioAutomatico] = useState(false);
     const finalizacionIniciada = useRef(false);
     const cargaIntentoRef = useRef<{ quizId: string; promise: Promise<{ quizData: QuizBackend; intento: IntentoResponse; }>;} | null>(null);
-    const cambiosPantallaRef = useRef<Record<string, number>>({});
 
     const preguntaId = preguntaActual?.id ?? null;
 
+    // Cada salida de la pantalla se registra en el servidor al momento: así no se
+    // pierde si el alumno recarga, cierra la pestaña o vuelve a entrar al quiz.
     useEffect(() =>{
-        if (estado !== 'en_curso' || !preguntaId) return
+        if (estado !== 'en_curso' || !preguntaId || !quizId || !intentoId) return
 
         const registrarSalida = () => {
             if(document.hidden){
-                cambiosPantallaRef.current[preguntaId] = (cambiosPantallaRef.current[preguntaId] ?? 0) +1;
+                registrarCambioPantalla(quizId, intentoId, preguntaId);
             }
         };
         document.addEventListener('visibilitychange', registrarSalida);
         return () => document.removeEventListener('visibilitychange', registrarSalida);
-    }, [estado, preguntaId]);
+    }, [estado, preguntaId, quizId, intentoId]);
 
     //Evita seleccion de texto para que no copien :p
     useEffect(() => {
@@ -324,13 +326,11 @@ export default function QuizResolve() {
                 `/api/quizzes/${quizId}/intentos/${intentoId}/respuestas`,
                 {
                     preguntaId: preguntaActual.id,
-                    opcionId: opcionSeleccionada || null,
-                    cambiosPantalla: cambiosPantallaRef.current[preguntaActual.id] ?? 0
+                    opcionId: opcionSeleccionada || null
                 }
             );
 
             const intento = response.data;
-            delete cambiosPantallaRef.current[preguntaActual.id];
 
             setPreguntasRespondidas(preguntaActual.numero);
 
@@ -387,11 +387,9 @@ export default function QuizResolve() {
                     `/api/quizzes/${quizId}/intentos/${intentoId}/respuestas`,
                     {
                         preguntaId: preguntaActual.id,
-                        opcionId: opcionSeleccionada || null,
-                        cambiosPantalla: cambiosPantallaRef.current[preguntaActual.id] ?? 0
+                        opcionId: opcionSeleccionada || null
                     }
                 );
-                delete cambiosPantallaRef.current[preguntaActual.id];
             }
 
             const response = await apiClient.post<ResultadoIntento>(

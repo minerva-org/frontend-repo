@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import demoTree from '../../mocks/curriculoDemo.json';
 import type {
   EstadoConcepto,
@@ -63,6 +63,7 @@ export default function CurriculoCanvasModal({
   } = canvasState;
   const [dirty, setDirty] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [baselineTree, setBaselineTree] = useState<NodoCurricular>(() =>
     cloneCurriculoTree(demoTree as unknown as NodoCurricular),
@@ -145,7 +146,10 @@ export default function CurriculoCanvasModal({
   };
 
   const save = async (): Promise<boolean> => {
-    if (guardando) return false;
+    // El estado tarda un render en actualizarse: dos clics seguidos mandaban
+    // dos PUT con las mismas unidades nuevas y el grupo quedaba con duplicados.
+    if (guardando || guardandoRef.current) return false;
+    guardandoRef.current = true;
     setGuardando(true);
     try {
       const persisted = await putCurriculo(grupoId, tree);
@@ -169,6 +173,7 @@ export default function CurriculoCanvasModal({
       });
       return false;
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
