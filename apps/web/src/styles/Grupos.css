@@ -259,8 +259,24 @@
 
 .groups-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.9rem;
+}
+
+.groups-table th.groups-th-actions,
+.groups-table td[data-label="Acciones"] {
+  width: 110px;
+  min-width: 110px;
+  text-align: center;
+}
+
+.groups-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100%;
+  z-index: 2;
 }
 
 .groups-table thead {

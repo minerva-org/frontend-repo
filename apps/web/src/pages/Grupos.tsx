@@ -43,6 +43,16 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
     handleCreateGroup,
   } = useGrupo(soloMisGrupos);
 
+  const puedeCrearGrupo =
+  !soloMisGrupos &&
+  normalizedRole !== 'alumno' &&
+  normalizedRole !== 'docente';
+
+  const soloLectura =
+  soloMisGrupos ||
+  normalizedRole === 'docente' ||
+  normalizedRole === 'alumno';
+
   return (
     <article className="groups-screen">
       <header className="groups-topbar">
@@ -86,16 +96,16 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
             Archivados ({filteredArchived.length})
           </button>
 
-         {normalizedRole !== 'alumno' && normalizedRole !== 'docente' && (
-            <button
-              type="button"
-              className="groups-new-button  btn-sm text-nowrap"
-              onClick={() => setShowModal(true)}
-            >
-              <i className="bi bi-plus-lg me-1"></i>
-              Nuevo grupo
-            </button>
-          )}
+         {puedeCrearGrupo && (
+          <button
+            type="button"
+            className="groups-new-button btn-sm text-nowrap"
+            onClick={() => setShowModal(true)}
+          >
+            <i className="bi bi-plus-lg me-1"></i>
+            Nuevo grupo
+          </button>
+        )}
 
         </article>
 
@@ -137,12 +147,24 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                         <td data-label="Alumnos">{group.alumnosCount}</td>
                         <td data-label="Acciones">
                           <article className="groups-actions">
-                            <GroupActionsMenu
-                              group={group}
-                              onView={(groupId) => navigate(`/grupos/${groupId}`)}
-                              onEdit={setGroupToEdit}
-                              onArchive={openArchiveModal}
-                            />
+                            {soloLectura ? (
+                              <button
+                                type="button"
+                                className="groups-icon-action"
+                                onClick={() => navigate(`/grupos/${group.id}`)}
+                                title="Ver grupo"
+                                aria-label="Ver grupo"
+                              >
+                                <i className="bi bi-eye"></i>
+                              </button>
+                            ) : (
+                              <GroupActionsMenu
+                                group={group}
+                                onView={(groupId) => navigate(`/grupos/${groupId}`)}
+                                onEdit={setGroupToEdit}
+                                onArchive={openArchiveModal}
+                              />
+                            )}
                           </article>
                         </td>
                       </tr>
@@ -184,12 +206,24 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                             <span className="groups-status-inactive">Inactivo</span>
                           </td>
                           <td data-label="Acciones">
-                            <GroupActionsMenu
-                              group={group}
-                              onView={(groupId) => navigate(`/grupos/${groupId}`)}
-                              onReactivate={(groupId) => void cambiarEstadoGrupo(groupId, true)}
-                              archived
-                            />
+                            {soloLectura ? (
+                              <button
+                                type="button"
+                                className="groups-icon-action"
+                                onClick={() => navigate(`/grupos/${group.id}`)}
+                                title="Ver grupo"
+                                aria-label="Ver grupo"
+                              >
+                                <i className="bi bi-eye"></i>
+                              </button>
+                            ) : (
+                              <GroupActionsMenu
+                                group={group}
+                                onView={(groupId) => navigate(`/grupos/${groupId}`)}
+                                onReactivate={(groupId) => void cambiarEstadoGrupo(groupId, true)}
+                                archived
+                              />
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -203,14 +237,14 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
         )}
       </main>
 
-      {showModal && (
+      {showModal && puedeCrearGrupo && (
         <CreateGroupModal
           onClose={() => setShowModal(false)}
           onSubmit={handleCreateGroup}
         />
       )}
 
-      {groupToEdit && (
+      {groupToEdit && !soloLectura && !soloMisGrupos &&(
         <CreateGroupModal
           key={groupToEdit.id}
           groupToEdit={groupToEdit}
@@ -219,7 +253,7 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
         />
       )}
 
-      {pendingArchiveGroup &&
+      {pendingArchiveGroup && !soloLectura &&
         createPortal(
           <article       
             className="modal show d-block"
