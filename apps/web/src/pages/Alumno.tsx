@@ -312,8 +312,64 @@ export default function AlumnoInicio() {
           </article>
         </section>
 
+        {loading && (
+          <p className="al-empty">
+            Cargando quizzes...
+          </p>
+        )}
+
+        {error && (
+          <p className="al-empty">
+            {error}
+          </p>
+        )}
+
         {!loading && !error && (
           <section className="mb-3">
+            <article className="d-flex align-items-center justify-content-between gap-3 mb-3">
+              <h2 className="h5 fw-bold mb-0">
+                Mis quizzes
+              </h2>
+
+              <span className="text-secondary small">
+                {quizzes.length}{' '}
+                {quizzes.length === 1
+                  ? 'quiz'
+                  : 'quizzes'}
+              </span>
+            </article>
+
+            <article className="al-list">
+              {ordenados.map((quiz) => (
+                <MisQuizCard
+                  key={`${quiz.grupoCode}-${quiz.id}`}
+                  id={quiz.id}
+                  titulo={quiz.titulo}
+                  grupoCode={quiz.grupoCode}
+                  grupoNombre={quiz.grupoNombre}
+                  abre={quiz.abre}
+                  cierra={quiz.cierra}
+                  activo={quiz.activo}
+                  ahora={ahora}
+                  intento={intentos.find(
+                    (intento) =>
+                      String(intento.quizId) === quiz.id
+                  )}
+                  onOpenGroup={(code) =>
+                    navigate(`/grupos/${code}`)
+                  }
+                  onStartQuiz={(code, quizId) =>
+                    navigate(
+                      `/grupos/${code}/quizzes/${quizId}/resolver`
+                    )
+                  }
+                />
+              ))}
+            </article>
+          </section>
+        )}
+        {!loading && !error && (
+          <section>
             <article className="d-flex align-items-center justify-content-between gap-3 mb-3">
               <h2 className="h5 fw-bold mb-0">
                 Mis grupos
@@ -390,62 +446,6 @@ export default function AlumnoInicio() {
           </section>
         )}
 
-        {loading && (
-          <p className="al-empty">
-            Cargando quizzes...
-          </p>
-        )}
-
-        {error && (
-          <p className="al-empty">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && (
-          <section>
-            <article className="d-flex align-items-center justify-content-between gap-3 mb-3">
-              <h2 className="h5 fw-bold mb-0">
-                Mis quizzes
-              </h2>
-
-              <span className="text-secondary small">
-                {quizzes.length}{' '}
-                {quizzes.length === 1
-                  ? 'quiz'
-                  : 'quizzes'}
-              </span>
-            </article>
-
-            <article className="al-list">
-              {ordenados.map((quiz) => (
-                <MisQuizCard
-                  key={`${quiz.grupoCode}-${quiz.id}`}
-                  id={quiz.id}
-                  titulo={quiz.titulo}
-                  grupoCode={quiz.grupoCode}
-                  grupoNombre={quiz.grupoNombre}
-                  abre={quiz.abre}
-                  cierra={quiz.cierra}
-                  activo={quiz.activo}
-                  ahora={ahora}
-                  intento={intentos.find(
-                    (intento) =>
-                      String(intento.quizId) === quiz.id
-                  )}
-                  onOpenGroup={(code) =>
-                    navigate(`/grupos/${code}`)
-                  }
-                  onStartQuiz={(code, quizId) =>
-                    navigate(
-                      `/grupos/${code}/quizzes/${quizId}/resolver`
-                    )
-                  }
-                />
-              ))}
-            </article>
-          </section>
-        )}
       </main>
     </article>
   );
