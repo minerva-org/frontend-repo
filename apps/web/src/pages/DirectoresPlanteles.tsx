@@ -8,7 +8,7 @@ import type { DirectorFormState } from '../types/DirectorPlantelTypes.ts';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import SidebarToggleIcon from '../components/common/SidebarToggleIcon.tsx';
 import { apiClient } from '../services/ApiClient';
-import { createPersona, updatePersona } from '../services/personaService';
+import { cambiarPasswordPersona, createPersona, updatePersona } from '../services/personaService';
 import type { PlantelItem } from '../types/PlantelTypes.ts';
 import '../styles/CatalogoDirectoresPlantel.css';
 import Toast,{ type ToastData} from '../components/common/Toast.tsx'
@@ -227,6 +227,12 @@ export default function DirectoresPlanteles() {
         setIsValidating(false);
         return;
       }
+    } else if (form.password.trim() && !isStrongPassword(form.password)) {
+      setFormError(
+        'La contraseña debe tener al menos 8 caracteres, mayúsculas, minúsculas, número y símbolo.',
+      );
+      setIsValidating(false);
+      return;
     }
 
     const plantelId = Number(form.plantelId);
@@ -257,6 +263,9 @@ export default function DirectoresPlanteles() {
 
       if (editingId) {
         const response = await updatePersona(editingId, datosPersona);
+        if (form.password.trim()) {
+          await cambiarPasswordPersona(editingId, form.password.trim());
+        }
         const updated = response.data as DirectorPersona;
 
         setDirectores((prev) =>

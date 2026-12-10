@@ -338,22 +338,21 @@ export function DocenteModal({
                   </article>
                 )}
 
-                {!docente && (
-                   <article className="col-12 col-md-6">
+                <article className="col-12 col-md-6">
                     <label className="form-label fw-semibold">
-                      Contraseña temporal
+                      {docente ? 'Nueva contraseña (opcional)' : 'Contraseña temporal'}
                     </label>
                     <article className="input-group">
                       <input
                         id="password"
                         className="form-control "
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="Ingrese una contraseña"
+                        placeholder={docente ? 'Déjalo vacío para conservarla' : 'Ingrese una contraseña'}
                         value={form.password ?? ''}
                         onChange={(e) => 
                           onChange({ ...form, password:e.target.value})}
                         autoComplete="new-password"
-                        required
+                        required={!docente}
                         minLength={8}
                       />
                       <button
@@ -374,7 +373,6 @@ export function DocenteModal({
                       minúsculas, números y caracteres especiales.
                     </article>
                   </article>
-                )}
 
                 {formError && (
                   <article className="col-12">

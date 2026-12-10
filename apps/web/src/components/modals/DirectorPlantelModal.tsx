@@ -286,22 +286,21 @@ export default function DirectorPlantelModal({
                   </select>
                 </article>
 
-                {!editingId && (
-                   <article className="col-12 col-md-6">
+                <article className="col-12 col-md-6">
                     <label className="form-label fw-semibold">
-                      Contraseña temporal
+                      {editingId ? 'Nueva contraseña (opcional)' : 'Contraseña temporal'}
                     </label>
                     <article className="input-group">
                       <input
                         id="password"
                         className="form-control "
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="Ingrese una contraseña"
+                        placeholder={editingId ? 'Déjalo vacío para conservarla' : 'Ingrese una contraseña'}
                         value={form.password ?? ''}
                         onChange={(e) => 
                           onChange({ ...form, password:e.target.value})}
                         autoComplete="new-password"
-                        required
+                        required={!editingId}
                         minLength={8}
                         disabled={loading}
                       />
@@ -323,7 +322,6 @@ export default function DirectorPlantelModal({
                       minúsculas, números y caracteres especiales.
                     </article>
                   </article>
-                )}
 
                 {formError && (
                   <article className="col-12">
