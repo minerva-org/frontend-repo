@@ -331,7 +331,24 @@ export default function MiPerfil() {
                       <span className="text-secondary">{persona.rol}</span>
                     </article>
 
-                    <article className="ms-auto d-flex align-items-center gap-2">
+                    <article className="ms-auto d-flex flex-wrap align-items-center justify-content-end gap-2">
+                      {plantel?.nombre && (
+                        <>
+                          <span className="text-secondary">Plantel:</span>
+                          <span
+                            className="badge rounded-pill border fw-semibold me-2"
+                            style={{
+                              backgroundColor: 'var(--ar-nieve)',
+                              color: 'var(--ar-profundo)',
+                              borderColor: 'var(--ar-neblina)',
+                            }}
+                            title={plantel.nombre}
+                          >
+                            <i className="bi bi-building me-1" aria-hidden="true"></i>
+                            {plantel.nombre}
+                          </span>
+                        </>
+                      )}
                       <span className="text-secondary">Estatus:</span>
                       <span
                         className={`badge rounded-pill ${
