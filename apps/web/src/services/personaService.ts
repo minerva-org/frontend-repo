@@ -24,6 +24,11 @@ export async function updatePersona(personaId: string, payload: UpdatePersonaPay
   return apiClient.patch(`/api/personas/${personaId}`, payload);
 }
 
+/** Asigna una nueva contraseña a otra persona (directores y coordinadores, según su alcance). */
+export async function cambiarPasswordPersona(personaId: string, password: string) {
+  return apiClient.put(`/api/personas/${personaId}/password`, { password });
+}
+
 export async function fetchPersonas(params?: { rol?: PersonaRol }) {
   return apiClient.get<PersonaRecord[]>('/api/personas', { params });
 }

@@ -9,6 +9,7 @@ import {
   fetchPersonaActual,
   fetchPersonasPaginadas,
   updatePersona,
+  cambiarPasswordPersona,
 } from '../services/personaService.ts';
 import type { PersonaRecord } from '../types/PersonaTypes.ts';
 import '../styles/CatalogoAlumnos.css';
@@ -300,7 +301,7 @@ export default function CatalogoAlumnos() {
       return;
     }
 
-    if (!editingId && !isStrongPassword(password)) {
+    if (password && !isStrongPassword(password)) {
       setFormError(
         'La contraseña debe incluir mayúsculas, minúsculas, números y un símbolo; mínimo 8 caracteres.',
       );
@@ -342,6 +343,9 @@ export default function CatalogoAlumnos() {
       if (editingId) {
 
         await updatePersona(editingId,payload);
+        if (password) {
+          await cambiarPasswordPersona(editingId, password);
+        }
         await loadAlumnos();
 
         setToast({

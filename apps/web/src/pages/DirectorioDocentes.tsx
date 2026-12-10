@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import { apiClient } from '../services/ApiClient';
-import { createPersona, fetchPersonaActual, fetchPersonasPaginadas, updatePersona, type PersonaRecord } from '../services/personaService';
+import { createPersona, fetchPersonaActual, fetchPersonasPaginadas, updatePersona, cambiarPasswordPersona, type PersonaRecord } from '../services/personaService';
 import '../styles/DirectorioDocentes.css';
 import type { PlantelItem } from '../types/PlantelTypes.ts';
 import { DocenteModal } from '../components/modals/ModalDocentes.tsx';
@@ -266,7 +266,7 @@ console.table({
       return;
     }
 
-    if (!editingId && !isStrongPassword(password)) {
+    if (password && !isStrongPassword(password)) {
       setFormError('La contraseña debe incluir mayúsculas, minúsculas, números y un símbolo; mínimo 8 caracteres.');
       return;
     }
@@ -303,6 +303,9 @@ console.table({
 
       if (editingId) {
         await updatePersona(editingId,payload)
+        if (password) {
+          await cambiarPasswordPersona(editingId, password);
+        }
 
         setToast({
           mensaje: 'Docente actualizado correctamente',
