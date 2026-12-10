@@ -28,16 +28,14 @@ function sortQuizCatalogDesc(a: QuizCatalogBackend, b: QuizCatalogBackend): numb
 }
 
 export default function GrupoDetalleDocente({ code }: { code: string }) {
-  const { role } = useAuth();
-
-  const PuedeManejar = role !== 'directorGeneral' && role !== 'directorPlantel';
-
+  const { role, user  } = useAuth();
   const [curriculoModalAbierto, setCurriculoModalAbierto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [modalAgregarAlumnos, setModalAgregarAlumnos] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [grupo, setGrupo] = useState<GrupoDetalleBackend | null>(null);
+  const PuedeManejar = !!user?.id && !!grupo?.docenteId && user.id === grupo.docenteId;
   const [docenteNombre, setDocenteNombre] = useState('—');
   const [alumnos, setAlumnos] = useState<AlumnoEntry[]>([]);
   const [quizzes, setQuizzes] = useState<QuizCatalogBackend[]>([]);
@@ -59,6 +57,8 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
   const [modalAsignarDocente, setModalAsignarDocente] = useState(false);
   const [docenteSeleccionado, setDocenteSeleccionado] = useState('');
   const [asignandoDocente, setAsignandoDocente] = useState(false);
+
+  
   
   useEffect(() => {
   const toastState = (location.state as { toast?: ToastData } | null)?.toast;
@@ -98,6 +98,30 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
         let docentes: PersonaRecord[] = [];
         let docente: PersonaRecord | undefined;
         let alumnoList: PersonaRecord[] = [];
+
+        setQuizLoading(true);
+        setQuizError(null);
+
+        try {
+          const response = await apiClient.get<QuizCatalogBackend[]>(
+            `/api/quizzes?grupoId=${encodeURIComponent(nextGrupo.id)}`
+          );
+
+          const data = Array.isArray(response.data) ? response.data : [];
+
+          if (!cancelled) {
+            setQuizzes(data.sort(sortQuizCatalogDesc));
+          }
+        } catch (error) {
+          console.error('Error al cargar quizzes del grupo:', error);
+
+          if (!cancelled) {
+            setQuizzes([]);
+            setQuizError('No se pudieron cargar los quizzes de este grupo.');
+          }
+        } finally {
+          if (!cancelled) setQuizLoading(false);
+        }
 
         if (nextGrupo.plantelId !== null) {
           const [docentesResponse, alumnosResponse] = await Promise.all([
@@ -160,47 +184,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
       }
     }
 
-    async function loadQuizzes() {
-      try {
-        setQuizLoading(true);
-        setQuizError(null);
-
-        const endpoints = [
-          `/api/quizzes?grupoId=${encodeURIComponent(code)}`,
-          `/api/grupos/${code}/quizzes`,
-          `/api/quizzes?grupo=${encodeURIComponent(code)}`,
-        ];
-
-        let nextQuizzes: QuizCatalogBackend[] = [];
-
-        for (const endpoint of endpoints) {
-          try {
-            const response = await apiClient.get<QuizCatalogBackend[]>(endpoint);
-            const data = Array.isArray(response.data) ? response.data : [];
-            nextQuizzes = data;
-            if (data.length > 0 || response.status === 200) {
-              break;
-            }
-          } catch {
-            // intenta con el siguiente endpoint
-          }
-        }
-
-        if (!cancelled) {
-          setQuizzes(nextQuizzes.sort(sortQuizCatalogDesc));
-        }
-      } catch {
-        if (!cancelled) {
-          setQuizzes([]);
-          setQuizError('No se pudieron cargar los quizzes de este grupo.');
-        }
-      } finally {
-        if (!cancelled) setQuizLoading(false);
-      }
-    }
-
     void load();
-    void loadQuizzes();
     return () => { cancelled = true; };
   }, [code]);
 
