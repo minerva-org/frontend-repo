@@ -9,6 +9,7 @@ import {
 } from '../../services/metricsAssistantService';
 import { sugerenciasMinerva, textosMinerva } from '../../utils/minervaSugerencias';
 import '../../styles/MinervaMetricsAssistant.css';
+import { useSidebarOpcional } from '../../context/SidebarContext';
 
 interface MinervaMetricsAssistantProps {
   scope: MetricsAssistantScope;
@@ -48,6 +49,8 @@ export default function MinervaMetricsAssistant({
 }: MinervaMetricsAssistantProps) {
   const textos = textosMinerva(enfoque);
   const [open, setOpen] = useState(false);
+  // En celular el sidebar se abre encima de la pantalla: el widget estorba.
+  const sidebarMovilAbierto = useSidebarOpcional()?.mobileOpen ?? false;
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<MetricsAssistantMessage[]>([]);
   const [sending, setSending] = useState(false);
@@ -100,13 +103,17 @@ export default function MinervaMetricsAssistant({
   // Sigue montado para conservar el historial; solo deja de pintarse.
   if (oculto) return null;
 
+  // Con el sidebar de celular abierto el widget se desliza fuera por la derecha
+  // (y vuelve al cerrarlo); mientras está fuera no se puede enfocar ni leer.
+  const fuera = sidebarMovilAbierto ? ' is-fuera' : '';
+
   return (
     <>
       {!open && (
         // Invitación visual; el botón redondo ya tiene su etiqueta accesible.
         <button
           type="button"
-          className="minerva-assistant-bubble"
+          className={`minerva-assistant-bubble${fuera}`}
           onClick={() => setOpen(true)}
           tabIndex={-1}
           aria-hidden="true"
@@ -117,7 +124,8 @@ export default function MinervaMetricsAssistant({
 
       <button
         type="button"
-        className="minerva-assistant-launcher"
+        className={`minerva-assistant-launcher${fuera}`}
+        inert={sidebarMovilAbierto}
         onClick={() => setOpen((value) => !value)}
         aria-label={open ? 'Cerrar asistente Minerva' : 'Consultar a Minerva'}
         aria-expanded={open}
@@ -127,7 +135,8 @@ export default function MinervaMetricsAssistant({
 
       {open && (
         <section
-          className="minerva-assistant-panel"
+          className={`minerva-assistant-panel${fuera}`}
+          inert={sidebarMovilAbierto}
           role="dialog"
           aria-modal="false"
           aria-label="Minerva, asistente de métricas"

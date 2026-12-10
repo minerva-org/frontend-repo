@@ -3,6 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MinervaMetricsAssistant from './MinervaMetricsAssistant';
 import { askMetricsAssistant } from '../../services/metricsAssistantService';
+import { SidebarProvider, useSidebar } from '../../context/SidebarContext';
+
+function AbrirSidebarMovil() {
+  const { openMobile, closeMobile } = useSidebar();
+  return (
+    <>
+      <button type="button" onClick={openMobile}>abrir sidebar</button>
+      <button type="button" onClick={closeMobile}>cerrar sidebar</button>
+    </>
+  );
+}
 
 vi.mock('../../services/metricsAssistantService', () => ({
   askMetricsAssistant: vi.fn(),
@@ -43,6 +54,29 @@ describe('MinervaMetricsAssistant', () => {
 
     fireEvent.click(screen.getByLabelText('Cerrar asistente Minerva'));
     expect(screen.getByText('¡Pregúntame, profe!')).toBeTruthy();
+  });
+
+  it('oculta el widget mientras el sidebar de celular está abierto', () => {
+    render(
+      <SidebarProvider>
+        <AbrirSidebarMovil />
+        <MinervaMetricsAssistant scope="GRUPO" entityId="G1" />
+      </SidebarProvider>,
+    );
+    expect(screen.getByText('¡Pregúntame, profe!')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('abrir sidebar'));
+    // Sigue en el DOM para animar la salida, pero fuera y sin poder usarse.
+    const burbuja = screen.getByText('¡Pregúntame, profe!');
+    const buho = screen.getByLabelText('Consultar a Minerva');
+    expect(burbuja.classList.contains('is-fuera')).toBe(true);
+    expect(buho.classList.contains('is-fuera')).toBe(true);
+    expect(buho.hasAttribute('inert')).toBe(true);
+
+    fireEvent.click(screen.getByText('cerrar sidebar'));
+    expect(burbuja.classList.contains('is-fuera')).toBe(false);
+    expect(buho.classList.contains('is-fuera')).toBe(false);
+    expect(buho.hasAttribute('inert')).toBe(false);
   });
 
   it('Enter envía la pregunta y Shift+Enter no', async () => {

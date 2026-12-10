@@ -33,6 +33,11 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Igual que useSidebar, pero sin exigir el proveedor (componentes reutilizables). */
+export function useSidebarOpcional(): SidebarContextValue | undefined {
+  return useContext(SidebarContext);
+}
+
 export function useSidebar(): SidebarContextValue {
   const ctx = useContext(SidebarContext);
   if (!ctx) {

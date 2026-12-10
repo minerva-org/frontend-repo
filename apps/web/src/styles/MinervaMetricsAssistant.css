@@ -276,6 +276,44 @@
   border-radius: 0.65rem;
 }
 
+/* Salida hacia la derecha cuando se abre el sidebar de celular, y regreso al
+   cerrarlo. visibility se retrasa al salir para que la animación se vea. */
+.minerva-assistant-launcher,
+.minerva-assistant-bubble,
+.minerva-assistant-panel {
+  transition-property: transform, opacity, visibility, box-shadow;
+  transition-duration: 0.3s, 0.3s, 0s, 0.2s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.minerva-assistant-launcher.is-fuera,
+.minerva-assistant-bubble.is-fuera,
+.minerva-assistant-panel.is-fuera,
+.minerva-assistant-bubble.is-fuera:hover + .minerva-assistant-launcher.is-fuera {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(100vw);
+  transition-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  transition-delay: 0s, 0s, 0.3s, 0s;
+}
+
+/* Al volver, el búho entra primero y la burbuja lo sigue. */
+.minerva-assistant-bubble:not(.is-fuera) {
+  transition-delay: 0.05s, 0.05s, 0s, 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minerva-assistant-launcher,
+  .minerva-assistant-bubble,
+  .minerva-assistant-panel,
+  .minerva-assistant-launcher.is-fuera,
+  .minerva-assistant-bubble.is-fuera,
+  .minerva-assistant-panel.is-fuera {
+    transition: none;
+  }
+}
+
 @media (max-width: 900px) {
   .minerva-assistant-launcher {
     right: 1rem;
