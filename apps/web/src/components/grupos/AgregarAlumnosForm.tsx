@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 
 interface AgregarAlumnosFormProps {
   grupoId:string;
+  grupoClave: string;
   alumnos: PersonaRecord[];
   alumnosSeleccionados: string[];
   onSubmit: (alumnosIds: string[]) => void;
@@ -23,6 +24,7 @@ function normalizeText(texto: string): string {
 
 export default function AgregarAlumnosForm({
   grupoId,
+  grupoClave,
   alumnos,
   alumnosSeleccionados,
   onSubmit,
@@ -57,6 +59,11 @@ export default function AgregarAlumnosForm({
   [alumnos, seleccionados]
 );
 
+const alumnosVisibles = useMemo(
+  () => alumnosFiltrados.slice(0, 50),
+  [alumnosFiltrados],
+);
+
   function agregarAlumno(id: string) {
     setSeleccionados((prev) =>
       prev.includes(id) ? prev : [...prev, id]
@@ -79,6 +86,7 @@ export default function AgregarAlumnosForm({
 
     onSubmit(seleccionados);
   }
+
 
   return (
       <>
@@ -113,38 +121,48 @@ export default function AgregarAlumnosForm({
 
             <form onSubmit={handleSubmit}>
               <article className="modal-body">
+                <article className="d-flex align-items-end gap-2">
+                  <article className="flex-grow-1">
+                    <label htmlFor="buscar-alumno" className="form-label fw-semibold">
+                      Buscar alumnos
+                    </label>
 
-                <label htmlFor="buscar-alumno" className="form-label fw-semibold">
-                  Buscar alumnos
-                </label>
+                    <input
+                      id="buscar-alumno"
+                      type="text"
+                      className="form-control"
+                      placeholder="Buscar por nombre, apellidos o correo..."
+                      value={busqueda}
+                      onChange={(event) => setBusqueda(event.target.value)}
+                      autoComplete="off"
+                    />
+                  </article>
 
-                <input
-                  id="buscar-alumno"
-                  type="text"
-                  className="form-control"
-                  placeholder="Buscar por nombre, apellidos o correo..."
-                  value={busqueda}
-                  onChange={(event) => setBusqueda(event.target.value)}
-                  autoComplete="off"
-                />
+                  <button
+                    type="button"
+                    className="btn btn-primary flex-shrink-0"
+                    onClick={() => setMostrarQR(true)}
+                  >
+                    <i className="bi bi-qr-code me-2"></i>
+                    Generar QR
+                  </button>
+                </article>
 
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm mt-2"
-                  onClick={() => setMostrarQR(true)}
-                >
-                  <i className="bi bi-qr-code me-2"></i>
-                  Generar QR
-                </button>
-
-                {busqueda.trim() !== '' && (
-                  <article className="list-group mt-2">
-                    {alumnosFiltrados.length > 0 ? (
-                      alumnosFiltrados.map((alumno) => (
+                {(busqueda.trim() !== '' || alumnosVisibles.length > 0)&& (
+                  <article
+                    className="list-group mt-2 border rounded overflow-auto"
+                    style={{
+                      maxHeight: '220px',
+                      scrollbarWidth:'none',
+                      msOverflowStyle: 'none',
+                    }}
+                  >
+                    {alumnosVisibles.length > 0 ? (
+                      alumnosVisibles.map((alumno) => (
                         <button
                           key={alumno.id}
                           type="button"
-                          className="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                          className="list-group-item list-group-item-action d-flex flex-wrap justify-content-between align-items-center gap-2"
                           onClick={() => agregarAlumno(alumno.id)}
                         >
                           <strong>{nombreCompleto(alumno)}</strong>
@@ -152,7 +170,7 @@ export default function AgregarAlumnosForm({
                         </button>
                       ))
                     ) : (
-                      <p className="text-secondary mt-2 mb-0">
+                      <p className="text-secondary p-3 mb-0">
                         No se encontraron alumnos disponibles.
                       </p>
                     )}
@@ -257,7 +275,7 @@ export default function AgregarAlumnosForm({
                   </p>
 
                   <small className="text-secondary">
-                    Grupo: {grupoId}
+                    Clave del grupo: {grupoClave}
                   </small>
                 </article>
 
