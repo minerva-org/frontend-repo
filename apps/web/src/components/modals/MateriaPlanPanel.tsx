@@ -9,6 +9,7 @@ interface Props {
   fileInputRef: RefObject<HTMLInputElement | null>;
   onFileChange: (file: File | null) => void;
   onGenerate: () => void;
+  readOnly?: boolean;
 }
 
 export default function MateriaPlanPanel({
@@ -20,6 +21,7 @@ export default function MateriaPlanPanel({
   fileInputRef,
   onFileChange,
   onGenerate,
+  readOnly = false,
 }: Props) {
   const hasSource =
     archivo !== null
@@ -52,6 +54,7 @@ export default function MateriaPlanPanel({
         <small className="text-secondary">Sin plan de estudio</small>
       )}
 
+      {!readOnly && (<>
       <input
         ref={fileInputRef}
         type="file"
@@ -78,6 +81,7 @@ export default function MateriaPlanPanel({
         <i className="bi bi-stars me-2" />
         Generar estructura
       </button>
+      </>)}
     </aside>
   );
 }

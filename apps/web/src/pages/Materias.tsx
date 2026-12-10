@@ -12,12 +12,15 @@ import {
   uploadArchivoTemporal,
 } from '../services/materiaDocumentoService.ts';
 import Toast, {type ToastData}  from '../components/common/Toast.tsx'
-import { acortarNombreArchivo, nombreVisibleMateria, puedeCambiarEstadoMateria } from '../utils/materiaPermisos.ts';
+import { acortarNombreArchivo, esTroncoComunSoloLectura, nombreVisibleMateria, puedeCambiarEstadoMateria } from '../utils/materiaPermisos.ts';
 
 const normalizar = (s: string) =>
   s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
-type EstadoModal = { tipo: 'nueva' } | { tipo: 'editar'; materia: Materia } | null;
+type EstadoModal =
+  | { tipo: 'nueva' }
+  | { tipo: 'editar' | 'ver' | 'duplicar'; materia: Materia }
+  | null;
 
 type MateriaListado = Materia;
 
@@ -174,9 +177,12 @@ export default function Materias() {
       materiaPersistida = true;
       setMaterias((prev) => [materiaResponse.data, ...prev]);
       await loadMaterias();
+      const fueDuplicada = modal?.tipo === 'duplicar';
       setModal(null);
       setToast({
-        mensaje:'Materia guardada correctamente.',
+        mensaje: fueDuplicada
+          ? 'Materia duplicada correctamente. La copia ya es editable para tu plantel.'
+          : 'Materia guardada correctamente.',
         tipo:'exito'});
     } catch (err) {
       if (documentoTemporalId && !materiaPersistida) {
@@ -501,6 +507,31 @@ export default function Materias() {
 
                           <td className="px-3 py-3">
                             <article className="d-flex justify-content-end align-items-center gap-3">
+                              {esTroncoComunSoloLectura(role, m) ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none fw-semibold"
+                                    style={{ color: 'var(--ar-azul)' }}
+                                    onClick={() => setModal({ tipo: 'ver', materia: m })}
+                                    title="Ver materia de tronco común"
+                                  >
+                                    <i className="bi bi-eye me-1" />
+                                    Ver
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none fw-semibold"
+                                    style={{ color: 'var(--ar-azul)' }}
+                                    disabled={!estaActiva}
+                                    onClick={() => setModal({ tipo: 'duplicar', materia: m })}
+                                    title="Crear una copia editable para tu plantel"
+                                  >
+                                    <i className="bi bi-copy me-1" />
+                                    Duplicar
+                                  </button>
+                                </>
+                              ) : (
                               <button
                                 type="button"
                                 className="btn btn-link p-0 text-decoration-none fw-semibold"
@@ -512,6 +543,7 @@ export default function Materias() {
                                 <i className="bi bi-pencil me-1" />
                                 Editar
                               </button>
+                              )}
 
                               {puedeCambiarEstado && (
                                 estaActiva ? (
@@ -622,6 +654,31 @@ export default function Materias() {
 
                       {/* Acciones */}
                       <article className="d-flex flex-wrap align-items-center gap-3">
+                        {esTroncoComunSoloLectura(role, m) ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-link p-0 text-decoration-none fw-semibold"
+                              style={{ color: 'var(--ar-azul)' }}
+                              onClick={() => setModal({ tipo: 'ver', materia: m })}
+                              title="Ver materia de tronco común"
+                            >
+                              <i className="bi bi-eye me-1" />
+                              Ver
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-link p-0 text-decoration-none fw-semibold"
+                              style={{ color: 'var(--ar-azul)' }}
+                              disabled={!estaActiva}
+                              onClick={() => setModal({ tipo: 'duplicar', materia: m })}
+                              title="Crear una copia editable para tu plantel"
+                            >
+                              <i className="bi bi-copy me-1" />
+                              Duplicar
+                            </button>
+                          </>
+                        ) : (
                         <button
                           type="button"
                           className="btn btn-link p-0 text-decoration-none fw-semibold"
@@ -633,6 +690,7 @@ export default function Materias() {
                           <i className="bi bi-pencil me-1" />
                           Editar
                         </button>
+                        )}
 
                         {puedeCambiarEstado && (
                           estaActiva ? (
@@ -666,8 +724,9 @@ export default function Materias() {
       {/* Modal de materia */}
       {modal && (
         <ModalMateria
-          key={modal.tipo === 'editar' ? modal.materia.id : 'nueva'}
-          materia={modal.tipo === 'editar' ? modal.materia : null}
+          key={modal.tipo === 'nueva' ? 'nueva' : `${modal.tipo}-${modal.materia.id}`}
+          materia={modal.tipo === 'nueva' ? null : modal.materia}
+          modo={modal.tipo}
           onCerrar={() => setModal(null)}
           onGuardar={handleGuardar}
         />

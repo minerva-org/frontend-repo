@@ -57,8 +57,12 @@ export interface DatosMateria {
   archivoEliminado: boolean;
 }
 
+export type ModoModalMateria = 'nueva' | 'editar' | 'ver' | 'duplicar';
+
 interface Props {
   materia?: Materia | null;
+  /** Por defecto: 'editar' si llega una materia, si no 'nueva'. */
+  modo?: ModoModalMateria;
   onCerrar: () => void;
   onGuardar: (datos: DatosMateria) => Promise<void>;
 }
@@ -78,31 +82,40 @@ function extraerNumeroDesdePrefijo(prefijo?: string): number {
   return Number.isFinite(numero) && numero >= 1 && numero <= 9 ? numero : 1;
 }
 
-function buildTree(materia: Materia | null | undefined): NodoCurricular {
-  const materiaId = materia?.id ?? `MAT-${crypto.randomUUID()}`;
+/**
+ * Arma el árbol del editor. Con `idsNuevos` (duplicar) cada unidad, tema y
+ * concepto recibe un id nuevo para no chocar con los de la materia original.
+ */
+function buildTree(
+  materia: Materia | null | undefined,
+  opciones: { rootId?: string; nombre?: string; idsNuevos?: boolean } = {},
+): NodoCurricular {
+  const materiaId = opciones.rootId ?? materia?.id ?? `MAT-${crypto.randomUUID()}`;
+  const nodoId = (actual?: string) =>
+    opciones.idsNuevos || !actual ? crypto.randomUUID() : actual;
   return {
     id: materiaId,
     tipo: 'materia',
-    nombre: materia?.nombre ?? '',
+    nombre: opciones.nombre ?? materia?.nombre ?? '',
     origen: 'materia',
     revisionEstado: 'original',
     contenido: [],
     hijos: (materia?.unidades ?? []).map((unidad) => ({
-      id: unidad.id ?? crypto.randomUUID(),
+      id: nodoId(unidad.id),
       tipo: 'unidad',
       nombre: unidad.nombre ?? '',
       origen: 'materia',
       revisionEstado: 'original',
       contenido: [],
       hijos: (unidad.temas ?? []).map((tema) => ({
-        id: tema.id ?? crypto.randomUUID(),
+        id: nodoId(tema.id),
         tipo: 'tema',
         nombre: tema.nombre ?? '',
         origen: 'materia',
         revisionEstado: 'original',
         contenido: [],
         hijos: (tema.conceptos ?? []).map((concepto) => ({
-          id: concepto.id ?? crypto.randomUUID(),
+          id: nodoId(concepto.id),
           tipo: 'concepto',
           nombre: concepto.nombre ?? '',
           origen: 'materia',
@@ -142,31 +155,53 @@ function treeToUnits(tree: NodoCurricular): UnidadForm[] {
     .filter((unidad) => unidad.temas.length > 0);
 }
 
-export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
-  const esEdicion = !!materia;
-  const [id] = useState(materia?.id ?? crypto.randomUUID());
-  const [nombre, setNombre] = useState(materia?.nombre ?? '');
-  const [prefijo, setPrefijo] = useState(
+export default function ModalMateria({
+  materia,
+  modo: modoProp,
+  onCerrar,
+  onGuardar,
+}: Props) {
+  const modo: ModoModalMateria = modoProp ?? (materia ? 'editar' : 'nueva');
+  const soloLectura = modo === 'ver';
+  const duplicando = modo === 'duplicar';
+  const esEdicion = modo === 'editar';
+  // Al duplicar, la materia original solo aporta la estructura: es otra materia.
+  const materiaActual = esEdicion || soloLectura ? materia : null;
+  const [id] = useState(
+    materiaActual?.id ?? crypto.randomUUID(),
+  );
+  const [nombreInicial] = useState(
+    duplicando && materia ? `${materia.nombre} (copia)` : materia?.nombre ?? '',
+  );
+  const [prefijoInicial] = useState(
     materia?.prefijo?.replace(/\d$/, '') ?? '',
   );
-  const [numero, setNumero] = useState(() =>
+  const [numeroInicial] = useState(() =>
     extraerNumeroDesdePrefijo(materia?.prefijo),
   );
-  const [prefijoModificado, setPrefijoModificado] = useState(false);
+  const [nombre, setNombre] = useState(nombreInicial);
+  const [prefijo, setPrefijo] = useState(prefijoInicial);
+  const [numero, setNumero] = useState(numeroInicial);
+  const [prefijoModificado, setPrefijoModificado] = useState(duplicando);
   const [metadataConfirmada, setMetadataConfirmada] = useState(
-    !!materia,
+    esEdicion || soloLectura,
   );
   const [editandoMetadatos, setEditandoMetadatos] = useState(false);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [archivoExistenteId] = useState(
-    materia?.documentoMateriaId?.trim() || null,
+    materiaActual?.documentoMateriaId?.trim() || null,
   );
   const [archivoExistenteNombre] = useState(
-    materia?.documentoMateriaNombre?.trim() || '',
+    materiaActual?.documentoMateriaNombre?.trim() || '',
+  );
+  const [arbolInicial] = useState(() =>
+    buildTree(materia, duplicando
+      ? { rootId: id, nombre: nombreInicial, idsNuevos: true }
+      : {}),
   );
   const [archivoEliminado, setArchivoEliminado] = useState(false);
   const canvasState = useCurriculoCanvasState(
-    buildTree(materia),
+    arbolInicial,
     24,
     { slotWidth: 500},
   );
@@ -178,9 +213,10 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
     replaceTree,
   } = canvasState;
   const [baselineTree, setBaselineTree] = useState<NodoCurricular>(() =>
-    cloneCurriculoTree(buildTree(materia)),
+    cloneCurriculoTree(arbolInicial),
   );
-  const [dirty, setDirty] = useState(false);
+  // Una copia todavía no existe: se puede guardar sin cambiarle nada.
+  const [dirty, setDirty] = useState(duplicando);
   const [guardando, setGuardando] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
@@ -284,7 +320,7 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       const response = await apiClient.get<Materia[]>('/api/materias');
       return validarMetadatosMateria(
         response.data ?? [],
-        materia,
+        materiaActual,
         nombre,
         prefijoFinal,
       );
@@ -424,13 +460,13 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
 
   const descartar = () => {
     replaceTree(baselineTree);
-    setNombre(materia?.nombre ?? '');
-    setPrefijo(materia?.prefijo?.replace(/\d$/, '') ?? '');
-    setNumero(extraerNumeroDesdePrefijo(materia?.prefijo));
+    setNombre(nombreInicial);
+    setPrefijo(prefijoInicial);
+    setNumero(numeroInicial);
     setArchivo(null);
     setArchivoEliminado(false);
-    setPrefijoModificado(false);
-    setDirty(false);
+    setPrefijoModificado(duplicando);
+    setDirty(duplicando);
   };
 
   const cerrar = () => {
@@ -440,14 +476,9 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
 
   const cerrarMetadatos = () => {
     if (editandoMetadatos) {
-      setNombre(materia?.nombre ?? nombre);
-      setPrefijo(
-        materia?.prefijo?.replace(/\d$/, '')
-        ?? prefijo,
-      );
-      setNumero(extraerNumeroDesdePrefijo(
-        materia?.prefijo,
-      ));
+      setNombre(nombreInicial);
+      setPrefijo(prefijoInicial);
+      setNumero(numeroInicial);
       setMetadataConfirmada(true);
       setEditandoMetadatos(false);
       setEditandoMetadatos(false);
@@ -463,7 +494,9 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
       {!metadataConfirmada && (
         <MateriaMetadataModal
           open
-          title={esEdicion ? 'Editar materia' : 'Nueva materia'}
+          title={esEdicion
+            ? 'Editar materia'
+            : duplicando ? 'Duplicar materia' : 'Nueva materia'}
           nombre={nombre}
           prefijo={prefijo}
           numero={numero}
@@ -513,10 +546,11 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
         title={prefijoFinal}
         subtitle={nombre.trim()}
         dirty={dirty}
-        editable
-        addDisabled={generando || guardando || !metadataConfirmada}
+        editable={!soloLectura}
+        readOnly={soloLectura}
+        addDisabled={soloLectura || generando || guardando || !metadataConfirmada}
         variant="materia"
-        onEditMetadata={() => {
+        onEditMetadata={soloLectura ? undefined : () => {
           setEditandoMetadatos(true);
           setMetadataConfirmada(false);
         }}
@@ -535,13 +569,14 @@ export default function ModalMateria({ materia, onCerrar, onGuardar }: Props) {
               setDirty(true);
             }}
             onGenerate={() => void generarDesdePlan()}
+            readOnly={soloLectura}
           />
         }
         renderDetail={({ tree, selected, onDelete, onSelectNode, onRename }) => (
           <CurriculoDetallePanel
             root={tree}
             selected={selected}
-            puedeEditar
+            puedeEditar={!soloLectura}
             puedeAgregarContenido={false}
             mostrarCobertura={false}
             editingContentId={null}

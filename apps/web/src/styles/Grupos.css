@@ -264,10 +264,12 @@
   font-size: 0.9rem;
 }
 
+/* La tabla usa table-layout: fixed: el ancho incluye el relleno de la celda,
+   así que debe caber el menú completo (3 botones de 2.1rem + 2 huecos de 0.4rem). */
 .groups-table th.groups-th-actions,
 .groups-table td[data-label="Acciones"] {
-  width: 110px;
-  min-width: 110px;
+  width: calc(3 * 2.1rem + 2 * 0.4rem + 2rem);
+  min-width: calc(3 * 2.1rem + 2 * 0.4rem + 2rem);
   text-align: center;
 }
 
@@ -311,6 +313,17 @@
   color: var(--seige-texto);
 }
 
+.groups-nombre-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.groups-nombre-link:hover,
+.groups-nombre-link:focus-visible {
+  color: var(--ar-azul);
+  text-decoration: underline;
+}
+
 .groups-pill-code {
   display: inline-flex;
   align-items: center;
@@ -331,6 +344,7 @@
 
 .groups-action-menu {
   display: flex;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 0.4rem;
 }
@@ -547,6 +561,17 @@
     gap: 0.75rem;
     padding: 0.35rem 0;
     border-bottom: 0;
+  }
+
+  .groups-table th.groups-th-actions,
+  .groups-table td[data-label="Acciones"] {
+    width: auto;
+    min-width: 0;
+  }
+
+  .groups-table td[data-label="Acciones"] .groups-actions {
+    min-width: 0;
+    justify-content: flex-end;
   }
 
   .groups-table td::before {

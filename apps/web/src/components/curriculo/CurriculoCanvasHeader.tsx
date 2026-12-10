@@ -7,6 +7,8 @@ interface Props {
   onSave: () => void;
   onEditMetadata?: () => void;
   saving?: boolean;
+  /** Oculta Guardar y Descartar: el árbol solo se consulta. */
+  readOnly?: boolean;
 }
 
 export default function CurriculoCanvasHeader({
@@ -18,6 +20,7 @@ export default function CurriculoCanvasHeader({
   onSave,
   onEditMetadata,
   saving = false,
+  readOnly = false,
 }: Props) {
   return (
     <header className="curriculo-header">
@@ -52,6 +55,14 @@ export default function CurriculoCanvasHeader({
           )}
         </article>
       </article>
+      {readOnly ? (
+        <article className="curriculo-header-actions">
+          <span className="text-secondary small fw-semibold">
+            <i className="bi bi-eye me-1" />
+            Solo lectura
+          </span>
+        </article>
+      ) : (
       <article className="curriculo-header-actions">
         {dirty && (
           <span className="curriculo-dirty">Cambios sin guardar</span>
@@ -73,6 +84,7 @@ export default function CurriculoCanvasHeader({
           Guardar
         </button>
       </article>
+      )}
     </header>
   );
 }

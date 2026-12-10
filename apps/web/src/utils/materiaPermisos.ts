@@ -10,6 +10,18 @@ export function puedeCambiarEstadoMateria(
   return materia.plantelId != null;
 }
 
+/**
+ * Coordinadores y directores de plantel no editan el tronco común: solo lo
+ * consultan o lo duplican como materia propia de su plantel.
+ */
+export function esTroncoComunSoloLectura(
+  role: UserRole | null,
+  materia: Materia,
+): boolean {
+  return (role === 'directorPlantel' || role === 'coordinador')
+    && materia.plantelId == null;
+}
+
 export function nombreVisibleMateria(materia: Materia): string {
   return materia.documentoMateriaNombre?.trim() || 'Sin archivo asociado';
 }

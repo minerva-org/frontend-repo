@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import SidebarToggleIcon from '../components/common/SidebarToggleIcon.tsx';
 import CreateGroupModal from '../components/modals/ModalGrupos.tsx';
@@ -138,7 +138,15 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                   <tbody>
                     {filtered.map((group) => (
                       <tr key={group.id}>
-                        <td className="groups-td-nombre" data-label="Nombre">{group.nombre}</td>
+                        <td className="groups-td-nombre" data-label="Nombre">
+                          <Link
+                            to={`/grupos/${group.id}`}
+                            className="groups-nombre-link"
+                            title="Ver grupo"
+                          >
+                            {group.nombre}
+                          </Link>
+                        </td>
                         <td data-label="Clave">
                           <span className="groups-pill-code">{group.claveGrupo}</span>
                         </td>
@@ -196,7 +204,15 @@ export default function Grupos({ soloMisGrupos = false }: GruposProps) {
                     <tbody>
                       {filteredArchived.map((group) => (
                         <tr key={group.id} className="groups-row-archived">
-                          <td className="groups-td-nombre" data-label="Nombre">{group.nombre}</td>
+                          <td className="groups-td-nombre" data-label="Nombre">
+                          <Link
+                            to={`/grupos/${group.id}`}
+                            className="groups-nombre-link"
+                            title="Ver grupo"
+                          >
+                            {group.nombre}
+                          </Link>
+                        </td>
                           <td data-label="Clave">
                             <span className="groups-pill-code groups-pill-code-archived">{group.claveGrupo}</span>
                           </td>

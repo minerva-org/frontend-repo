@@ -62,6 +62,8 @@ interface Props {
   onDiscard: () => void;
   onEditMetadata?: () => void;
   saving?: boolean;
+  /** Solo consulta: sin Guardar ni Descartar. */
+  readOnly?: boolean;
   children?: ReactNode;
 }
 
@@ -93,6 +95,7 @@ export default function CurriculoCanvasEditor({
   onDiscard,
   onEditMetadata,
   saving = false,
+  readOnly = false,
   children,
 }: Props) {
   const {
@@ -248,6 +251,7 @@ export default function CurriculoCanvasEditor({
         onSave={() => void save()}
         saving={saving}
         onEditMetadata={onEditMetadata}
+        readOnly={readOnly}
       />
 
       <section
@@ -365,12 +369,14 @@ export default function CurriculoCanvasEditor({
               </section>
             </div>
           </main>
-          <CurriculoNodeTypeSelector
-            open={draft.showTypeSelector}
-            disabled={!editable || addDisabled || draft.draftNode !== null}
-            onToggle={draft.toggleTypeSelector}
-            onSelect={draft.selectType}
-          />
+          {!readOnly && (
+            <CurriculoNodeTypeSelector
+              open={draft.showTypeSelector}
+              disabled={!editable || addDisabled || draft.draftNode !== null}
+              onToggle={draft.toggleTypeSelector}
+              onSelect={draft.selectType}
+            />
+          )}
           <section
             className={`curriculo-panel-toggles${panelAbierto === 'fuentes' ? ' is-desplazado' : ''}`}
             aria-label="Paneles"
