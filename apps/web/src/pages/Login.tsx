@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import logo from '../assets/logo.webp';
 import { GRUPO_PENDIENTE_KEY } from './UnirseAGrupo.tsx'
+import '../styles/Login.css';
 
 function initialDestination(role: string | null | undefined) {
   switch (role) {
@@ -23,13 +24,23 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [modal, setModal] = useState<{ title: string; message: string; destacado?: boolean } | null>(null);
+  const [modal, setModal] = useState<{
+    tipo: 'error' | 'recuperar';
+    title: string;
+    subtitle: string;
+    message: string;
+  } | null>(null);
   const { login, isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const btnAceptar = useRef<HTMLButtonElement>(null);
 
-  const showError = (message: string) => setModal({ title: 'No se pudo iniciar sesión', message });
+  const showError = (message: string) => setModal({
+    tipo: 'error',
+    title: 'No se pudo iniciar sesión',
+    subtitle: 'Revisa tus datos e inténtalo de nuevo',
+    message,
+  });
 
   useEffect(() => {
     if (isAuthenticated && location.pathname === '/login') {
@@ -84,7 +95,12 @@ export default function Login() {
   }
 
   function showPasswordRecovery() {
-    setModal({ title: 'Recuperar contraseña', message: 'Comunícate con tu coordinador Asignado.', destacado: true });
+    setModal({
+      tipo: 'recuperar',
+      title: 'Recuperar contraseña',
+      subtitle: 'Por seguridad, el restablecimiento lo hace tu plantel',
+      message: 'Comunícate con tu coordinador asignado para que restablezca tu contraseña.',
+    });
   }
 
    return (
@@ -198,42 +214,51 @@ export default function Login() {
       </article>
 
       {modal && (
-        <>
+        <article className="login-modal-backdrop">
           <article
-            className="modal d-block"
-            tabIndex={-1}
+            className={`login-modal login-modal-${modal.tipo}`}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="login-error-title"
+            aria-labelledby="login-modal-title"
+            aria-describedby="login-modal-message"
           >
-            <article className="modal-dialog modal-dialog-centered">
-              <article className="modal-content shadow rounded-4">
-                <article className="modal-header bg-primary text-light">
-                  <h2 className="modal-title fs-5 fw-bold text-center" id="login-error-title">
-                    {modal.title}
-                  </h2>
-                </article>
+            <header className="login-modal-header">
+              <span className="login-modal-icon" aria-hidden="true">
+                <i className={`bi ${modal.tipo === 'error' ? 'bi-exclamation-triangle' : 'bi-key'}`} />
+              </span>
+              <article>
+                <h2 className="login-modal-title" id="login-modal-title">
+                  {modal.title}
+                </h2>
+                <p className="login-modal-subtitle">{modal.subtitle}</p>
+              </article>
+            </header>
 
-                <article className={`modal-body${modal.destacado ? ' text-center fs-4 py-4' : ''}`}>
+            <section className="login-modal-body">
+              {modal.tipo === 'recuperar' ? (
+                <article className="login-modal-info" id="login-modal-message">
+                  <i className="bi bi-person-badge" aria-hidden="true" />
                   <p className="mb-0">{modal.message}</p>
                 </article>
+              ) : (
+                <p className="login-modal-text" id="login-modal-message">
+                  {modal.message}
+                </p>
+              )}
+            </section>
 
-                <article className="modal-footer">
-                  <button
-                    ref={btnAceptar}
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={closeModal}
-                  >
-                    Aceptar
-                  </button>
-                </article>
-              </article>
-            </article>
+            <footer className="login-modal-actions">
+              <button
+                ref={btnAceptar}
+                type="button"
+                className="login-modal-button"
+                onClick={closeModal}
+              >
+                Entendido
+              </button>
+            </footer>
           </article>
-
-          <article className="modal-backdrop show" />
-        </>
+        </article>
       )}
     </article>
   );

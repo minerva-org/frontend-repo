@@ -1,0 +1,131 @@
+/* Modales de la pantalla de inicio de sesión (error y recuperar contraseña).
+   Mismo lenguaje visual que los modales de confirmación del resto de la app. */
+.login-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--ar-profundo) 45%, transparent);
+  backdrop-filter: blur(2px);
+  animation: login-modal-fade 0.15s ease-out;
+}
+
+.login-modal {
+  width: min(100%, 28rem);
+  overflow: hidden;
+  border: 1px solid var(--ar-neblina);
+  border-radius: var(--seige-radio-lg);
+  background: var(--seige-superficie);
+  color: var(--ar-profundo);
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--ar-profundo) 35%, transparent);
+  animation: login-modal-in 0.18s ease-out;
+}
+
+.login-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(135deg, var(--ar-profundo), color-mix(in srgb, var(--ar-profundo) 70%, var(--ar-azul)));
+  color: var(--ar-nieve);
+}
+
+.login-modal-error .login-modal-header {
+  background: linear-gradient(135deg, var(--ar-acero), var(--ar-profundo));
+}
+
+.login-modal-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ar-nieve) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ar-nieve) 35%, transparent);
+}
+
+.login-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.login-modal-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ar-neblina);
+}
+
+.login-modal-body {
+  padding: 1.4rem 1.5rem 1.1rem;
+}
+
+.login-modal-text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.login-modal-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  background: var(--ar-nieve);
+  border: 1px dashed color-mix(in srgb, var(--ar-azul) 55%, transparent);
+  border-radius: var(--seige-radio-md);
+}
+
+.login-modal-info > i {
+  margin-top: 0.1rem;
+  font-size: 1.3rem;
+  color: var(--ar-azul);
+}
+
+.login-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 1.5rem 1.25rem;
+}
+
+.login-modal-button {
+  padding: 0.65rem 1.4rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--ar-azul);
+  color: var(--ar-nieve);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.login-modal-button:hover {
+  background: var(--ar-profundo);
+}
+
+.login-modal-button:focus-visible {
+  outline: 2px solid var(--ar-neblina);
+  outline-offset: 2px;
+}
+
+@keyframes login-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes login-modal-in {
+  from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-modal-backdrop,
+  .login-modal {
+    animation: none;
+  }
+}
