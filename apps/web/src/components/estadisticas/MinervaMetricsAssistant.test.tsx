@@ -31,6 +31,20 @@ describe('MinervaMetricsAssistant', () => {
     expect(enlaces.some((a) => (a.getAttribute('href') ?? '').startsWith('javascript'))).toBe(false);
   });
 
+  it('muestra la burbuja "¡Pregúntame, profe!" que abre el chat y se oculta mientras está abierto', () => {
+    render(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);
+
+    const burbuja = screen.getByText('¡Pregúntame, profe!');
+    expect(burbuja.getAttribute('aria-hidden')).toBe('true');
+    fireEvent.click(burbuja);
+
+    expect(screen.getByLabelText('Minerva, asistente de métricas')).toBeTruthy();
+    expect(screen.queryByText('¡Pregúntame, profe!')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Cerrar asistente Minerva'));
+    expect(screen.getByText('¡Pregúntame, profe!')).toBeTruthy();
+  });
+
   it('se oculta (p. ej. con el canvas abierto) sin perder la conversación', async () => {
     vi.mocked(askMetricsAssistant).mockResolvedValue({ answer: 'Respuesta previa', model: 'test' });
     const { rerender } = render(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);

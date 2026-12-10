@@ -16,6 +16,138 @@
   cursor: pointer;
 }
 
+/* Burbuja de diálogo a la izquierda del botón, con la colita hacia él. */
+.minerva-assistant-bubble {
+  position: fixed;
+  right: calc(11.5rem + 4.1rem + 0.85rem);
+  bottom: 2.35rem;
+  z-index: 3100;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ar-profundo);
+  background: var(--seige-superficie);
+  border: 2px solid var(--ar-azul);
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 1.25rem rgba(23, 50, 77, 0.18);
+  cursor: pointer;
+  animation: minerva-bubble-in 0.35s ease-out backwards;
+}
+
+.minerva-assistant-bubble::after,
+.minerva-assistant-bubble::before {
+  position: absolute;
+  top: 50%;
+  content: '';
+  border-style: solid;
+  transform: translateY(-50%);
+}
+
+/* Borde de la colita. */
+.minerva-assistant-bubble::before {
+  right: -0.65rem;
+  border-width: 0.5rem 0 0.5rem 0.65rem;
+  border-color: transparent transparent transparent var(--ar-azul);
+}
+
+/* Relleno de la colita. */
+.minerva-assistant-bubble::after {
+  right: -0.4rem;
+  border-width: 0.38rem 0 0.38rem 0.45rem;
+  border-color: transparent transparent transparent var(--seige-superficie);
+}
+
+.minerva-assistant-bubble:hover {
+  background: var(--ar-nieve);
+}
+
+@keyframes minerva-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minerva-assistant-bubble {
+    animation: none;
+  }
+}
+
+/* Hover del botón o de la burbuja: el botón crece un poco y el búho cierra
+   los ojos contento. La burbuja va justo antes del botón, por eso "+". */
+.minerva-assistant-launcher {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.minerva-assistant-launcher:hover,
+.minerva-assistant-launcher:focus-visible,
+.minerva-assistant-bubble:hover + .minerva-assistant-launcher {
+  box-shadow: 0 1rem 2.4rem rgba(23, 50, 77, 0.38);
+  transform: scale(1.1);
+}
+
+.minerva-assistant-bubble {
+  transition: transform 0.2s ease;
+}
+
+.minerva-assistant-bubble:hover {
+  transform: translateX(-0.2rem);
+}
+
+.minerva-assistant-launcher .owl-pupilas,
+.minerva-assistant-launcher .owl-ojos-felices {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.owl-ojos-felices {
+  opacity: 0;
+}
+
+.minerva-assistant-launcher .owl-ojos-felices {
+  transform: scaleY(0.2);
+}
+
+.minerva-assistant-launcher:hover .owl-pupilas,
+.minerva-assistant-launcher:focus-visible .owl-pupilas,
+.minerva-assistant-bubble:hover + .minerva-assistant-launcher .owl-pupilas {
+  opacity: 0;
+  transform: scaleY(0.1);
+}
+
+.minerva-assistant-launcher:hover .owl-ojos-felices,
+.minerva-assistant-launcher:focus-visible .owl-ojos-felices,
+.minerva-assistant-bubble:hover + .minerva-assistant-launcher .owl-ojos-felices {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minerva-assistant-launcher,
+  .minerva-assistant-bubble,
+  .minerva-assistant-launcher .owl-pupilas,
+  .minerva-assistant-launcher .owl-ojos-felices {
+    transition: none;
+  }
+
+  .minerva-assistant-launcher:hover,
+  .minerva-assistant-launcher:focus-visible,
+  .minerva-assistant-bubble:hover + .minerva-assistant-launcher,
+  .minerva-assistant-bubble:hover {
+    transform: none;
+  }
+}
+
 .minerva-assistant-launcher svg {
   width: 100%;
   height: 100%;
@@ -148,6 +280,11 @@
   .minerva-assistant-launcher {
     right: 1rem;
     bottom: 1rem;
+  }
+
+  .minerva-assistant-bubble {
+    right: calc(1rem + 4.1rem + 0.85rem);
+    bottom: 1.85rem;
   }
 
   .minerva-assistant-panel {

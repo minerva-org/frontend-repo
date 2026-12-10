@@ -26,8 +26,15 @@ function OwlLogo() {
         fill="currentColor" />
       <circle cx="24" cy="29" r="9" fill="#fff" />
       <circle cx="40" cy="29" r="9" fill="#fff" />
-      <circle cx="25" cy="29" r="3.2" fill="#17324d" />
-      <circle cx="39" cy="29" r="3.2" fill="#17324d" />
+      <g className="owl-pupilas">
+        <circle cx="25" cy="29" r="3.2" fill="#17324d" />
+        <circle cx="39" cy="29" r="3.2" fill="#17324d" />
+      </g>
+      {/* Ojos cerrados y felices (^ ^): solo se ven al pasar el cursor por el botón. */}
+      <g className="owl-ojos-felices" fill="none" stroke="#17324d" strokeWidth="2.8" strokeLinecap="round">
+        <path d="M19.5 31.5q4.5-6 9 0" />
+        <path d="M35.5 31.5q4.5-6 9 0" />
+      </g>
       <path d="m27 39 5-5 5 5-5 5-5-5Z" fill="#f0b44d" />
     </svg>
   );
@@ -88,6 +95,19 @@ export default function MinervaMetricsAssistant({
 
   return (
     <>
+      {!open && (
+        // Invitación visual; el botón redondo ya tiene su etiqueta accesible.
+        <button
+          type="button"
+          className="minerva-assistant-bubble"
+          onClick={() => setOpen(true)}
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          ¡Pregúntame, profe!
+        </button>
+      )}
+
       <button
         type="button"
         className="minerva-assistant-launcher"
