@@ -1,0 +1,49 @@
+/* Fila de alumno inscrito: al pasar el cursor aparece una X roja a la derecha
+   para quitarlo del grupo. */
+.gd-alumno-quitar {
+  display: grid;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  place-items: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--bs-danger, #dc3545);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.gd-alumno-quitar:hover {
+  background: color-mix(in srgb, var(--bs-danger, #dc3545) 12%, transparent);
+}
+
+.gd-alumno-quitar:focus-visible {
+  outline: 2px solid var(--bs-danger, #dc3545);
+  outline-offset: 1px;
+}
+
+.gd-alumno-row:hover .gd-alumno-quitar,
+.gd-alumno-row:focus-within .gd-alumno-quitar {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pantallas táctiles: no hay hover, así que la X se ve siempre. */
+@media (hover: none) {
+  .gd-alumno-quitar {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-alumno-quitar {
+    transition: none;
+  }
+}

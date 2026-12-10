@@ -14,6 +14,7 @@ import Toast, {type ToastData} from '../common/Toast';
 import CurriculoCanvasModal from '../curriculo/CurriculoCanvasModal.tsx';
 import SolicitudesPendientes from '../grupos/SolicitudesPendientes.tsx';
 import MinervaMetricsAssistant from '../estadisticas/MinervaMetricsAssistant';
+import '../../styles/GrupoDetalleDocente.css';
 
 function toDateValue(value?: string | null): number {
   if (!value) return 0;
@@ -45,6 +46,8 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
   const [expandedQuizId, setExpandedQuizId] = useState<string | null>(null);
   const [quizPorBorrar, setQuizPorBorrar] = useState<{id: string; nombre: string;} | null>(null);
   const [quizEliminando, setQuizEliminando] = useState(false);
+  const [alumnoPorQuitar, setAlumnoPorQuitar] = useState<{ id: string; nombre: string } | null>(null);
+  const [quitandoAlumno, setQuitandoAlumno] = useState(false);
 
   const [toast, setToast] = useState<ToastData | null>(null);
   const [alumnosDisponibles, setAlumnosDisponibles] = useState<PersonaRecord[]>([]);
@@ -360,7 +363,36 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
     }
   }
 
-  async function recargarAlumnos() {
+  /** Saca al alumno del grupo (DELETE /api/grupos/{id}/alumnos/{alumnoId}). */
+  async function confirmarQuitarAlumno() {
+    if (!grupo || !alumnoPorQuitar || quitandoAlumno) return;
+    const { id, nombre } = alumnoPorQuitar;
+
+    try {
+      setQuitandoAlumno(true);
+      await apiClient.delete(`/api/grupos/${grupo.id}/alumnos/${id}`);
+      setAlumnos((prev) => prev.filter((alumno) => alumno.id !== id));
+      setAlumnoPorQuitar(null);
+      setToast({
+        mensaje: `${nombre} ya no forma parte del grupo.`,
+        tipo: 'exito',
+      });
+      // Vuelve a aparecer entre los alumnos que se pueden agregar.
+      void recargarAlumnos('Se quitó al alumno, pero no se pudo actualizar la lista. Recarga la página.');
+    } catch (error) {
+      console.error('Error al quitar alumno del grupo:', error);
+      setToast({
+        mensaje: 'No se pudo quitar al alumno del grupo. Intenta nuevamente.',
+        tipo: 'error',
+      });
+    } finally {
+      setQuitandoAlumno(false);
+    }
+  }
+
+  async function recargarAlumnos(
+    mensajeError = 'El alumno se aceptó, pero no se pudo actualizar la lista. Recarga la página.',
+  ) {
     if (!grupo) return;
 
     try {
@@ -387,7 +419,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
       );
     } catch {
       setToast({
-        mensaje: 'El alumno se aceptó, pero no se pudo actualizar la lista. Recarga la página.',
+        mensaje: mensajeError,
         tipo: 'error',
       });
     }
@@ -518,6 +550,56 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
                       : segundosRestantes > 0
                         ? `Eliminar (${segundosRestantes})`
                         : 'Eliminar'}
+                  </button>
+                </article>
+              </article>
+            </article>
+          </article>
+        </article>
+      )}
+
+      {alumnoPorQuitar && (
+        <article
+          className="modal show d-block"
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gd-quitar-alumno-title"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)' }}
+        >
+          <article className="modal-dialog modal-dialog-centered">
+            <article className="modal-content border-0 shadow">
+              <article className="modal-body text-center p-4">
+                <article className="mb-3">
+                  <i className="bi bi-person-dash text-danger fs-1" />
+                </article>
+
+                <h5 className="modal-title fw-bold mb-3" id="gd-quitar-alumno-title">
+                  ¿Quitar alumno del grupo?
+                </h5>
+
+                <p className="text-secondary mb-4">
+                  <strong>{alumnoPorQuitar.nombre}</strong> dejará de ver los quizzes de este grupo.
+                  Puedes volver a agregarlo después.
+                </p>
+
+                <article className="d-flex justify-content-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setAlumnoPorQuitar(null)}
+                    disabled={quitandoAlumno}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => void confirmarQuitarAlumno()}
+                    disabled={quitandoAlumno}
+                  >
+                    {quitandoAlumno ? 'Quitando...' : 'Quitar'}
                   </button>
                 </article>
               </article>
@@ -823,10 +905,19 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
                     ) : (
                       <article
                         key={a.id}
-                        className="list-group-item d-flex align-items-center gap-2 px-2 py-3"
+                        className="list-group-item gd-alumno-row d-flex align-items-center gap-2 px-2 py-3"
                       >
-                        <i className="bi bi-person-circle text-secondary fs-5" />
+                        <i className="bi bi-person-circle text-secondary fs-5" aria-hidden="true" />
                         <span className="text-break">{a.nombre}</span>
+                        <button
+                          type="button"
+                          className="gd-alumno-quitar ms-auto"
+                          onClick={() => setAlumnoPorQuitar({ id: a.id, nombre: a.nombre })}
+                          title="Quitar del grupo"
+                          aria-label={`Quitar a ${a.nombre} del grupo`}
+                        >
+                          <i className="bi bi-x-circle-fill" aria-hidden="true" />
+                        </button>
                       </article>
                     )
                   )}
