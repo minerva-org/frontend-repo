@@ -565,17 +565,17 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
             </span>
 
             <h1 className="fs-3 fw-bold mb-1 text-break">
-              {grupo.nombre}
+              {grupo.claveGrupo}
             </h1>
+            <p className="mb-0 text-white-50">
+              Materia: {grupo.materiaNombre}
+            </p>
 
             <p className="mb-0 text-white-50">
               Periodo: {grupo.periodoDescripcion} {grupo.periodoCurso}
             </p>
-          </article>
 
-          <span className="badge bg-white bg-opacity-25 text-white fs-6 px-3 py-2">
-            {grupo.claveGrupo}
-          </span>
+          </article>
         </article>
       </section>
 

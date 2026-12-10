@@ -198,9 +198,24 @@ export default function GrupoDetalleAlumno({
   return (
     <>
       <section className="d-flex flex-column gap-2 p-4 rounded-3 text-light bg-primary bg-gradient shadow-sm">
-        <h1 className="fs-3 fw-bold mb-0">
-          {grupo.nombre}
-        </h1>
+        <article className="min-w-0">
+            <span className="badge bg-white bg-opacity-25 text-white mb-2">
+              <i className="bi bi-people-fill me-1" />
+              Grupo
+            </span>
+
+            <h1 className="fs-3 fw-bold mb-1 text-break">
+              {grupo.claveGrupo}
+            </h1>
+            <p className="mb-0 text-white-50">
+              Materia: {grupo.materiaNombre}
+            </p>
+
+            <p className="mb-0 text-white-50">
+              Periodo: {grupo.periodoDescripcion} {grupo.periodoCurso}
+            </p>
+
+          </article>
       </section>
 
       <section className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 p-3 rounded-3 bg-white border">
