@@ -63,7 +63,8 @@ export interface GrupoAlumnoBackend {
   id: string;
   claveGrupo: string;
   nombre: string;
-  semestre: string;
+  periodoDescripcion: string | null;
+  periodoCurso: string | null;
   activo: boolean;
   docenteId: string | null;
   plantelId: number | null;
