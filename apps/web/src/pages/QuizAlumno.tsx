@@ -37,8 +37,7 @@ export default function QuizResolve() {
     const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
     const [tiempoRestante, setTiempoRestante] = useState(0);
     const [resultado, setResultado] = useState<ResultadoIntento | null>(null);
-    const [detalleResultados, setDetalleResultados] =
-        useState<DesgloseResultadoAlumno | null>(null);
+    const [detalleResultados, setDetalleResultados] = useState<DesgloseResultadoAlumno | null>(null);
     const [envioAutomatico, setEnvioAutomatico] = useState(false);
     const finalizacionIniciada = useRef(false);
     const cargaIntentoRef = useRef<{ quizId: string; promise: Promise<{ quizData: QuizBackend; intento: IntentoResponse; }>;} | null>(null);
@@ -418,7 +417,10 @@ export default function QuizResolve() {
     // Pantalla de carga
     if (cargando) {
         return (
-            <article className="qr-screen">
+            <article className="qr-screen" onCopy={(event) => event.preventDefault()}
+                    onCut={(event) => event.preventDefault()}
+                    onContextMenu={(event) => event.preventDefault()}
+                    onDragStart={(event) => event.preventDefault()}>
                 <main className="qr-message container">
                     <article className="qr-message-card text-center">
                         <article className="spinner-border qr-spinner" role="status">
@@ -594,7 +596,11 @@ export default function QuizResolve() {
         : 0;
 
     return (
-        <article className="qr-screen">
+        <article className="qr-screen"
+                onCopy={(event) => event.preventDefault()}
+                onCut={(event) => event.preventDefault()}
+                onContextMenu={(event) => event.preventDefault()}
+                onDragStart={(event) => event.preventDefault()}>
             <header className="qr-topbar">
                 <article className="qr-topbar-content container-fluid">
                     <article className="qr-quiz-heading">
