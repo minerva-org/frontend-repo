@@ -45,6 +45,23 @@ describe('MinervaMetricsAssistant', () => {
     expect(screen.getByText('¡Pregúntame, profe!')).toBeTruthy();
   });
 
+  it('Enter envía la pregunta y Shift+Enter no', async () => {
+    vi.mocked(askMetricsAssistant).mockClear();
+    vi.mocked(askMetricsAssistant).mockResolvedValue({ answer: 'Listo', model: 'test' });
+    render(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);
+    fireEvent.click(screen.getByLabelText('Consultar a Minerva'));
+    const campo = screen.getByLabelText('Mensaje para Minerva');
+
+    fireEvent.change(campo, { target: { value: '¿Cómo va el grupo?' } });
+    fireEvent.keyDown(campo, { key: 'Enter', shiftKey: true });
+    expect(askMetricsAssistant).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    await screen.findByText('Listo');
+    expect(askMetricsAssistant).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(askMetricsAssistant).mock.calls[0][2]).toBe('¿Cómo va el grupo?');
+  });
+
   it('se oculta (p. ej. con el canvas abierto) sin perder la conversación', async () => {
     vi.mocked(askMetricsAssistant).mockResolvedValue({ answer: 'Respuesta previa', model: 'test' });
     const { rerender } = render(<MinervaMetricsAssistant scope="GRUPO" entityId="G1" />);

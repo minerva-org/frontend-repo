@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -83,6 +83,13 @@ export default function MinervaMetricsAssistant({
     } finally {
       setSending(false);
     }
+  }
+
+  /** Enter envía, Shift+Enter hace salto de línea (y no se interrumpe un IME a medio escribir). */
+  function enviarConEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (!sending && prompt.trim()) void send(prompt);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -208,6 +215,7 @@ export default function MinervaMetricsAssistant({
               maxLength={4000}
               value={prompt}
               onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={enviarConEnter}
               placeholder="Pregunta sobre estas métricas..."
               aria-label="Mensaje para Minerva"
               disabled={sending}
