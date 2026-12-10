@@ -589,25 +589,27 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
             </article>
 
             <article>
-              <small className="text-secondary d-block">Docente</small>
+              <small className="text-secondary d-block mb-1">Docente</small>
 
-              <article className="d-flex flex-wrap align-items-center gap-2">
-                <span className="fw-semibold">
-                  {grupo.docenteId ? docenteNombre : 'Pendiente por asignar'}
-                </span>
-
-                {!grupo.docenteId && (
+              {grupo.docenteId ? (
+                <span className="fw-semibold">{docenteNombre}</span>
+              ) : (
+                <article className="d-flex align-items-center gap-2">
                   <button
                     type="button"
-                    className="btn btn-outline-primary btn-sm"
+                    className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2"
                     onClick={() => setModalAsignarDocente(true)}
                     disabled={docentesDisponibles.length === 0}
+                    title="Asignar docente"
+                    aria-label="Asignar docente"
                   >
-                    <i className="bi bi-person-plus me-1" />
-                    Agregar docente
+                    <i className="bi bi-person-plus" />
+                    <span className="text-secondary fw-medium">
+                      Pendiente por asignar
+                    </span>
                   </button>
-                )}
-              </article>
+                </article>
+              )}
             </article>
 
             <article>
