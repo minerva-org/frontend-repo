@@ -81,6 +81,8 @@ export interface MisQuizCardProps {
   abre: number;
   cierra: number;
   activo: boolean;
+  /** Ya cerró: se muestra como "Cerrado" y solo permite ver resultados. */
+  pasado?: boolean;
   ahora: number;
   onOpenGroup: (grupoCode: string) => void;
   onStartQuiz: (grupoCode: string, quizId: string) => void;

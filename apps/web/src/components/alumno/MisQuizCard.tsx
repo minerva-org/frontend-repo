@@ -29,17 +29,18 @@ export default function MisQuizCard({
   abre,
   cierra,
   activo,
+  pasado = false,
   ahora,
   onOpenGroup,
   onStartQuiz,
   intento,
 }: MisQuizCardProps) {
   return (
-    <article className={`al-card ${activo ? 'al-card-activo' : ''}`}>
+    <article className={`al-card ${activo && !pasado ? 'al-card-activo' : ''} ${pasado ? 'al-card-pasado' : ''}`}>
       <article className="al-card-top">
-        <span className={`al-status ${activo ? 'al-status-activo' : 'al-status-proximo'}`}>
-          {activo && <i className="bi bi-circle-fill"></i>}
-          {activo ? 'ACTIVO' : 'PRÓXIMO'}
+        <span className={`al-status ${pasado ? 'al-status-pasado' : activo ? 'al-status-activo' : 'al-status-proximo'}`}>
+          {activo && !pasado && <i className="bi bi-circle-fill"></i>}
+          {pasado ? 'CERRADO' : activo ? 'ACTIVO' : 'PRÓXIMO'}
         </span>
         <button type="button" className="al-group-link" onClick={() => onOpenGroup(grupoCode)}>
           {grupoNombre} →
@@ -49,23 +50,35 @@ export default function MisQuizCard({
       <h3 className="al-card-title">{titulo}</h3>
 
       <p className="al-card-meta">
-        {activo
-          ? `Cierra en ${formatRestante(cierra - ahora)} · ${formatFecha(cierra)}`
-          : `Se habilita el ${formatFecha(abre)}`}
+        {pasado
+          ? `Cerró el ${formatFecha(cierra)}`
+          : activo
+            ? `Cierra en ${formatRestante(cierra - ahora)} · ${formatFecha(cierra)}`
+            : `Se habilita el ${formatFecha(abre)}`}
       </p>
 
-            <button
-              className={`al-btn ${activo || intento?.finalizado ? 'al-btn-primary' : ''}`}
-              disabled={!activo && !intento?.finalizado}
-              onClick={() => onStartQuiz(grupoCode, id)}>
-              {intento?.finalizado
-                ? 'Ver resultados'
-                : !activo
-                  ? 'Aún no disponible'
-                  : intento
-                    ? 'Continuar'
-                    : 'Iniciar quiz'}
-            </button>
+      {pasado ? (
+        // Un intento sin enviar se cierra al abrirlo y muestra sus resultados.
+        <button
+          className={`al-btn ${intento ? 'al-btn-primary' : ''}`}
+          disabled={!intento}
+          onClick={() => onStartQuiz(grupoCode, id)}>
+          {intento ? 'Ver resultados' : 'No respondido'}
+        </button>
+      ) : (
+        <button
+          className={`al-btn ${activo || intento?.finalizado ? 'al-btn-primary' : ''}`}
+          disabled={!activo && !intento?.finalizado}
+          onClick={() => onStartQuiz(grupoCode, id)}>
+          {intento?.finalizado
+            ? 'Ver resultados'
+            : !activo
+              ? 'Aún no disponible'
+              : intento
+                ? 'Continuar'
+                : 'Iniciar quiz'}
+        </button>
+      )}
     </article>
   );
 }

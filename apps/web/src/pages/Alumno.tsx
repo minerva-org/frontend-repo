@@ -30,6 +30,21 @@ interface IntentoAlumno {
 
 const MIN = 60_000;
 
+type FiltroQuiz = 'activos' | 'proximos' | 'pasados';
+
+const FILTROS: { id: FiltroQuiz; etiqueta: string; icono: string }[] = [
+  { id: 'activos', etiqueta: 'Activos', icono: 'bi-play-circle' },
+  { id: 'proximos', etiqueta: 'Próximos', icono: 'bi-clock' },
+  { id: 'pasados', etiqueta: 'Pasados', icono: 'bi-check-circle' },
+];
+
+const VACIO_FILTRO: Record<FiltroQuiz | 'todos', string> = {
+  todos: 'No tienes quizzes activos ni próximos.',
+  activos: 'No tienes quizzes activos en este momento.',
+  proximos: 'No tienes quizzes próximos.',
+  pasados: 'Aún no tienes quizzes cerrados.',
+};
+
 function textoSaludo(activos: number): string {
   if (activos === 0) return 'No tienes quizzes activos por ahora.';
   if (activos === 1) return 'Tienes 1 quiz activo esperando.';
@@ -83,6 +98,8 @@ export default function AlumnoInicio() {
   const [intentos, setIntentos] = useState<IntentoAlumno[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Sin filtro se ven activos y próximos; cada contador filtra la lista. */
+  const [filtro, setFiltro] = useState<FiltroQuiz | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -231,15 +248,37 @@ export default function AlumnoInicio() {
     [vigentes]
   );
 
-  const ordenados = useMemo(
-    () => [
-      ...vigentes
+  /** Abiertos ahora, respondidos o no; el más próximo a cerrar primero. */
+  const abiertos = useMemo(
+    () =>
+      vigentes
         .filter((quiz) => quiz.activo)
         .sort((a, b) => a.cierra - b.cierra),
-      ...proximos,
-    ],
-    [vigentes, proximos]
+    [vigentes]
   );
+
+  /** Ya cerrados; el más reciente primero. */
+  const pasados = useMemo(
+    () =>
+      quizzes
+        .filter((quiz) => quiz.cierra <= ahora)
+        .map((quiz) => ({ ...quiz, activo: false }))
+        .sort((a, b) => b.cierra - a.cierra),
+    [ahora, quizzes]
+  );
+
+  const conteos: Record<FiltroQuiz, number> = {
+    activos: abiertos.length,
+    proximos: proximos.length,
+    pasados: pasados.length,
+  };
+
+  const listaQuizzes = useMemo(() => {
+    if (filtro === 'activos') return abiertos;
+    if (filtro === 'proximos') return proximos;
+    if (filtro === 'pasados') return pasados;
+    return [...abiertos, ...proximos];
+  }, [filtro, abiertos, proximos, pasados]);
 
   const gruposConConteos = useMemo(
     () =>
@@ -301,14 +340,20 @@ export default function AlumnoInicio() {
             Hola, {nombreAlumno}. {textoSaludo(activos.length)}
           </p>
 
-          <article className="al-counters">
-            <span className="al-counter">
-              Activos <strong>{activos.length}</strong>
-            </span>
-
-            <span className="al-counter">
-              Próximos <strong>{proximos.length}</strong>
-            </span>
+          <article className="al-counters" role="group" aria-label="Filtrar quizzes">
+            {FILTROS.map(({ id, etiqueta, icono }) => (
+              <button
+                type="button"
+                key={id}
+                className={`al-counter al-counter-${id} ${filtro === id ? 'is-selected' : ''}`}
+                aria-pressed={filtro === id}
+                title={filtro === id ? 'Quitar filtro' : `Ver solo ${etiqueta.toLowerCase()}`}
+                onClick={() => setFiltro((actual) => (actual === id ? null : id))}
+              >
+                <i className={`bi ${icono}`} aria-hidden="true" />
+                {etiqueta} <strong>{conteos[id]}</strong>
+              </button>
+            ))}
           </article>
         </section>
 
@@ -329,18 +374,40 @@ export default function AlumnoInicio() {
             <article className="d-flex align-items-center justify-content-between gap-3 mb-3">
               <h2 className="h5 fw-bold mb-0">
                 Mis quizzes
+                {filtro && (
+                  <span className="al-filtro-actual">
+                    {' · '}
+                    {FILTROS.find((item) => item.id === filtro)?.etiqueta}
+                  </span>
+                )}
               </h2>
 
-              <span className="text-secondary small">
-                {quizzes.length}{' '}
-                {quizzes.length === 1
-                  ? 'quiz'
-                  : 'quizzes'}
-              </span>
+              {filtro ? (
+                <button
+                  type="button"
+                  className="al-group-link"
+                  onClick={() => setFiltro(null)}
+                >
+                  Quitar filtro
+                </button>
+              ) : (
+                <span className="text-secondary small">
+                  {listaQuizzes.length}{' '}
+                  {listaQuizzes.length === 1
+                    ? 'quiz'
+                    : 'quizzes'}
+                </span>
+              )}
             </article>
 
+            {listaQuizzes.length === 0 && (
+              <p className="al-empty">
+                {VACIO_FILTRO[filtro ?? 'todos']}
+              </p>
+            )}
+
             <article className="al-list">
-              {ordenados.map((quiz) => (
+              {listaQuizzes.map((quiz) => (
                 <MisQuizCard
                   key={`${quiz.grupoCode}-${quiz.id}`}
                   id={quiz.id}
@@ -350,6 +417,7 @@ export default function AlumnoInicio() {
                   abre={quiz.abre}
                   cierra={quiz.cierra}
                   activo={quiz.activo}
+                  pasado={quiz.cierra <= ahora}
                   ahora={ahora}
                   intento={intentos.find(
                     (intento) =>

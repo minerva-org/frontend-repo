@@ -44,13 +44,34 @@
 .al-title { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 .al-greeting { margin: 0; font-size: 0.9rem; color: var(--al-suave); }
 .al-counters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; }
+/* Contadores que filtran la lista de quizzes (botones de alternancia). */
 .al-counter {
-  padding: 0.25rem 0.75rem;
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--seige-texto);
   background: var(--seige-superficie);
   border: 1px solid var(--al-borde);
   border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+.al-counter i { font-size: 0.85rem; color: var(--al-suave); }
+.al-counter:hover { border-color: var(--ar-azul); }
+.al-counter:focus-visible { outline: 2px solid var(--seige-acento); outline-offset: 2px; }
+.al-counter.is-selected {
+  color: var(--ar-nieve);
+  background: var(--ar-profundo);
+  border-color: var(--ar-profundo);
+}
+.al-counter.is-selected i { color: inherit; }
+.al-counter-activos:not(.is-selected) i { color: var(--seige-exito); }
+.al-counter-proximos:not(.is-selected) i { color: color-mix(in srgb, var(--seige-alerta) 80%, black); }
+
+.al-filtro-actual { font-weight: 600; color: var(--al-suave); }
 
 .al-section-label { margin: 0.5rem 0 0; font-size: 0.75rem; font-weight: 700; color: var(--al-suave); }
 
@@ -80,6 +101,8 @@
 }
 .al-status i { font-size: 0.45rem; }
 .al-status-activo { color: color-mix(in srgb, var(--seige-exito) 75%, black); background: color-mix(in srgb, var(--seige-exito) 14%, white); }
+.al-status-pasado { color: var(--al-suave); background: color-mix(in srgb, var(--ar-neblina) 30%, white); }
+.al-card-pasado { background: color-mix(in srgb, var(--ar-neblina) 8%, white); }
 .al-status-proximo { color: color-mix(in srgb, var(--seige-alerta) 70%, black); background: color-mix(in srgb, var(--seige-alerta) 16%, white); }
 
 .al-group-link {
@@ -222,4 +245,36 @@
   .al-topbar { padding: 0.85rem 2rem; }
   .al-content { padding-inline: 2rem; }
   .al-title { font-size: 1.75rem; }
+}
+
+/* Escritorio: la página usa el ancho disponible. Quizzes y grupos se acomodan
+   en columnas que se agregan solas según el espacio. */
+@media (min-width: 900px) {
+  .al-content { max-width: 80rem; gap: 1.5rem; }
+
+  .al-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 1.5rem;
+  }
+  .al-intro .al-title,
+  .al-intro .al-greeting { grid-column: 1; }
+  .al-intro .al-counters {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+
+  .al-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    align-items: stretch;
+  }
+  .al-list .al-card .al-btn { margin-top: auto; }
+
+  .al-content .mg-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
 }
