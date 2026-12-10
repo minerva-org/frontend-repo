@@ -548,6 +548,7 @@ export default function ModalMateria({
         dirty={dirty}
         editable={!soloLectura}
         readOnly={soloLectura}
+        busy={generando}
         addDisabled={soloLectura || generando || guardando || !metadataConfirmada}
         variant="materia"
         onEditMetadata={soloLectura ? undefined : () => {

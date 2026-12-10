@@ -9,6 +9,8 @@ interface Props {
   saving?: boolean;
   /** Oculta Guardar y Descartar: el árbol solo se consulta. */
   readOnly?: boolean;
+  /** Saca el encabezado del foco y de los clics mientras hay una tarea en curso. */
+  inert?: boolean;
 }
 
 export default function CurriculoCanvasHeader({
@@ -21,9 +23,10 @@ export default function CurriculoCanvasHeader({
   onEditMetadata,
   saving = false,
   readOnly = false,
+  inert = false,
 }: Props) {
   return (
-    <header className="curriculo-header">
+    <header className="curriculo-header" inert={inert}>
       <article className="curriculo-header-left">
         <button
           type="button"

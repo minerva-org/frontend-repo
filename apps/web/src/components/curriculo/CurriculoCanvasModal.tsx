@@ -215,9 +215,16 @@ export default function CurriculoCanvasModal({
     });
   };
 
+  const generandoContenido = sources.generating
+    || taskPolling.status?.estado === 'EN_COLA'
+    || taskPolling.status?.estado === 'PROCESANDO';
+  // Subir una fuente la vectoriza en el backend antes de responder.
+  const vectorizando = sources.uploading;
+
   return (
     <CurriculoCanvasEditor
       canvas={canvasState}
+      busy={generandoContenido || vectorizando}
       title={grupoNombre}
       subtitle={`${materiaNombre} · ${docenteNombre}`}
       dirty={dirty}
@@ -274,9 +281,14 @@ export default function CurriculoCanvasModal({
       onDiscard={discardChanges}
     >
       <TaskGeneratingOverlay
-        visible={sources.generating
-          || taskPolling.status?.estado === 'EN_COLA'
-          || taskPolling.status?.estado === 'PROCESANDO'}
+        visible={vectorizando && !generandoContenido}
+        title="Vectorizando documento"
+        subtitle={sources.sourceName
+          ? `Por favor espera, estamos preparando «${sources.sourceName}» para usarlo como fuente.`
+          : 'Por favor espera, estamos preparando el documento para usarlo como fuente.'}
+      />
+      <TaskGeneratingOverlay
+        visible={generandoContenido}
         title="Generando contenido curricular"
         subtitle={taskPolling.status?.progreso
           || sources.sourceName

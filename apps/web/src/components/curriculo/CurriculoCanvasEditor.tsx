@@ -64,6 +64,11 @@ interface Props {
   saving?: boolean;
   /** Solo consulta: sin Guardar ni Descartar. */
   readOnly?: boolean;
+  /**
+   * Hay una tarea en curso (generación, vectorización): todo el editor queda
+   * inactivo y solo responde el overlay que se pase como `children`.
+   */
+  busy?: boolean;
   children?: ReactNode;
 }
 
@@ -96,8 +101,10 @@ export default function CurriculoCanvasEditor({
   onEditMetadata,
   saving = false,
   readOnly = false,
+  busy = false,
   children,
 }: Props) {
+  const bloqueado = busy || saving;
   const {
     tree,
     setTree,
@@ -200,7 +207,7 @@ export default function CurriculoCanvasEditor({
   };
 
   const requestBack = () => {
-    if (saving) return;
+    if (bloqueado) return;
     if (!dirty) onClose();
     else setShowBackConfirm(true);
   };
@@ -249,13 +256,16 @@ export default function CurriculoCanvasEditor({
         onBack={requestBack}
         onDiscard={() => setShowDiscardConfirm(true)}
         onSave={() => void save()}
-        saving={saving}
+        saving={bloqueado}
+        inert={bloqueado}
         onEditMetadata={onEditMetadata}
         readOnly={readOnly}
       />
 
       <section
         className={`curriculo-layout${renderDetail ? '' : ' curriculo-layout-no-detail'}`}
+        inert={bloqueado}
+        aria-busy={bloqueado}
       >
         <div
           className={`curriculo-drawer curriculo-drawer-fuentes${panelAbierto === 'fuentes' ? ' is-open' : ''}`}

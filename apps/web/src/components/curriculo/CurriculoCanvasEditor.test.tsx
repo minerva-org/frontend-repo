@@ -17,12 +17,14 @@ const nodo = (id: string, tipo: NodoCurricular['tipo'], hijos: NodoCurricular[] 
 
 const arbol = nodo('m', 'materia', [nodo('u1', 'unidad')]);
 
-function Editor() {
+function Editor({ busy = false, onCancel }: { busy?: boolean; onCancel?: () => void } = {}) {
   const canvas = useCurriculoCanvasState(arbol);
   return (
     <CurriculoCanvasEditor
       canvas={canvas}
+      busy={busy}
       title="Grupo"
+      subtitle="Materia"
       dirty={false}
       editable
       leftPanel={<aside>Panel de fuentes</aside>}
@@ -34,7 +36,13 @@ function Editor() {
       onClose={vi.fn()}
       onSave={() => true}
       onDiscard={vi.fn()}
-    />
+    >
+      {busy && (
+        <button type="button" onClick={onCancel}>
+          Cancelar
+        </button>
+      )}
+    </CurriculoCanvasEditor>
   );
 }
 
@@ -74,5 +82,27 @@ describe('CurriculoCanvasEditor: paneles en pantallas angostas', () => {
     const detalle = cajon('Detalle de');
     expect(detalle?.classList.contains('is-open')).toBe(true);
     expect(detalle?.textContent).toContain('Nodo u1');
+  });
+});
+
+describe('CurriculoCanvasEditor: tarea en curso', () => {
+  it('con busy deja inactivos encabezado y lienzo, pero no el overlay', () => {
+    const onCancel = vi.fn();
+    const { container } = render(<Editor busy onCancel={onCancel} />);
+
+    expect(container.querySelector('.curriculo-header')?.hasAttribute('inert')).toBe(true);
+    expect(container.querySelector('.curriculo-layout')?.hasAttribute('inert')).toBe(true);
+    expect((screen.getByRole('button', { name: /Volver/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin busy el editor responde normalmente', () => {
+    const { container } = render(<Editor />);
+    expect(container.querySelector('.curriculo-header')?.hasAttribute('inert')).toBe(false);
+    expect(container.querySelector('.curriculo-layout')?.hasAttribute('inert')).toBe(false);
+    expect((screen.getByRole('button', { name: /Volver/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

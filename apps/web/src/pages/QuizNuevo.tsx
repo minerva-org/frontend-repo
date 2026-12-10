@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSidebar } from '../context/SidebarContext.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -94,6 +94,11 @@ export default function QuizNuevo() {
   const [horaCierre, setHoraCierre] = useState('');
   const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Guardado en curso: bloquea la pantalla y permite cancelarlo.
+  const [guardando, setGuardando] = useState(false);
+  const [cancelandoGuardado, setCancelandoGuardado] = useState(false);
+  const [avanceGuardado, setAvanceGuardado] = useState({ actual: 0, total: 0 });
+  const guardadoControllerRef = useRef<AbortController | null>(null);
   // Respuesta del filtro de alcance: orienta sobre lo que puede hacer el agente (no es un error).
   const [orientacionPrompt, setOrientacionPrompt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -516,12 +521,14 @@ export default function QuizNuevo() {
     idOriginalPregunta: string,
     preguntaIdBackend: string,
     opcionesActuales: Opcion[],
-    esPreguntaNueva: boolean
+    esPreguntaNueva: boolean,
+    signal: AbortSignal,
   ) {
     const opcionesOrdenadas = [...opcionesActuales];
 
     if (esPreguntaNueva) {
       for (const opcion of opcionesOrdenadas) {
+        signal.throwIfAborted();
         await apiClient.post('/api/opciones', {
           id: crypto.randomUUID(),
           descripcion: opcion.texto.trim(),
@@ -546,11 +553,13 @@ export default function QuizNuevo() {
     );
 
     for (const opcion of eliminadas) {
+      signal.throwIfAborted();
       await apiClient.delete(`/api/opciones/${opcion.id}`);
     }
 
     for (const opcion of opcionesOrdenadas) {
       if (opcion.id.startsWith('op-')) {
+        signal.throwIfAborted();
         await apiClient.post('/api/opciones', {
           id: crypto.randomUUID(),
           descripcion: opcion.texto.trim(),
@@ -558,6 +567,7 @@ export default function QuizNuevo() {
           preguntaId: preguntaIdBackend,
         });
       } else {
+        signal.throwIfAborted();
         await apiClient.patch(`/api/opciones/${opcion.id}`, {
           descripcion: opcion.texto.trim(),
           esCorrecta: opcion.esCorrecta,
@@ -618,9 +628,21 @@ export default function QuizNuevo() {
         return;
       }
 
+      if (guardadoControllerRef.current) return;
       setError(null);
 
+      const controller = new AbortController();
+      guardadoControllerRef.current = controller;
+      const { signal } = controller;
+      setGuardando(true);
+      setAvanceGuardado({ actual: 0, total: preguntas.length });
+
       let createdQuizId: string | null = null;
+      // Id del quiz nuevo aun antes de que responda el servidor, para limpiarlo si se cancela.
+      let quizNuevoId: string | null = null;
+      // Preguntas ya creadas en el banco del grupo; si algo falla antes de
+      // vincularlas, borrar el quiz no las alcanza y hay que borrarlas aparte.
+      const preguntasCreadas: string[] = [];
       try {
         const inicio = combinarFechaHora(fechaApertura, horaApertura);
         const fin = combinarFechaHora(fechaCierre, horaCierre);
@@ -637,6 +659,9 @@ export default function QuizNuevo() {
           fechaFinalizacion: fin.toISOString(),
           grupoId: code,
         };
+        if (!esEdicion) quizNuevoId = payloadQuiz.id;
+
+        signal.throwIfAborted();
 
         const quizResponse = esEdicion && quizId
           ? await apiClient.patch(`/api/quizzes/${quizId}`, payloadQuiz)
@@ -648,12 +673,18 @@ export default function QuizNuevo() {
           for (const pregunta of preguntas) {
             const preguntaId = crypto.randomUUID();
 
+            signal.throwIfAborted();
+
             await apiClient.post('/api/preguntas', {
               id: preguntaId,
               descripcion: pregunta.enunciado.trim(),
               conceptoId: pregunta.conceptoId,
               grupoId: code,
             });
+
+            preguntasCreadas.push(preguntaId);
+
+            signal.throwIfAborted();
 
             await apiClient.post('/api/quiz-x-pregunta', {
               id: crypto.randomUUID(),
@@ -666,7 +697,9 @@ export default function QuizNuevo() {
               preguntaId,
               pregunta.opciones,
               true,
+              signal,
             );
+            setAvanceGuardado((actual) => ({ ...actual, actual: actual.actual + 1 }));
           }
         } else {
             for (const pregunta of preguntas) {
@@ -677,6 +710,8 @@ export default function QuizNuevo() {
               if (esPreguntaNueva) {
                 preguntaId = crypto.randomUUID();
 
+                signal.throwIfAborted();
+
                 await apiClient.post('/api/preguntas', {
                   id: preguntaId,
                   descripcion: pregunta.enunciado.trim(),
@@ -684,12 +719,17 @@ export default function QuizNuevo() {
                   grupoId: code,
                 });
 
+                preguntasCreadas.push(preguntaId);
+
+                signal.throwIfAborted();
+
                 await apiClient.post('/api/quiz-x-pregunta', {
                   id: crypto.randomUUID(),
                   quizId: createdQuizId,
                   preguntaId,
                 });
               } else {
+                signal.throwIfAborted();
                 await apiClient.patch(`/api/preguntas/${pregunta.id}`, {
                   descripcion: pregunta.enunciado.trim(),
                   conceptoId: pregunta.conceptoId,
@@ -702,13 +742,18 @@ export default function QuizNuevo() {
                 preguntaId,
                 pregunta.opciones,
                 esPreguntaNueva,
+                signal,
               );
+              setAvanceGuardado((actual) => ({ ...actual, actual: actual.actual + 1 }));
             }
 
             for (const preguntaEliminada of preguntasEliminadas) {
               if (preguntaEliminada.quizXPreguntaId) {
+                signal.throwIfAborted();
                 await apiClient.delete(`/api/quiz-x-pregunta/${preguntaEliminada.quizXPreguntaId}`);
               }
+
+              signal.throwIfAborted();
 
               await apiClient.delete(`/api/preguntas/${preguntaEliminada.preguntaId}`);
             }
@@ -723,6 +768,38 @@ export default function QuizNuevo() {
         }, });
 
      } catch (requestError) {
+        /** Borra el quiz nuevo y sus preguntas; devuelve false si algo no se pudo borrar. */
+        const limpiarQuizNuevo = async (): Promise<boolean> => {
+          let limpio = true;
+          const borrar = async (url: string) => {
+            try {
+              await apiClient.delete(url);
+            } catch (cleanupError) {
+              // 404: ya no existe (p. ej. la pregunta se borró junto con el quiz).
+              if (axios.isAxiosError(cleanupError) && cleanupError.response?.status === 404) return;
+              console.error('Error cleaning incomplete quiz:', cleanupError);
+              limpio = false;
+            }
+          };
+          const quizALimpiar = createdQuizId ?? quizNuevoId;
+          if (quizALimpiar) await borrar(`/api/quizzes/${quizALimpiar}`);
+          for (const preguntaId of preguntasCreadas) {
+            await borrar(`/api/preguntas/${preguntaId}`);
+          }
+          return limpio;
+        };
+
+        if (signal.aborted) {
+          // El docente canceló: en un quiz nuevo se borra lo que alcanzó a crearse.
+          let mensajeCancelado = esEdicion
+            ? 'Guardado cancelado. Algunos cambios pudieron aplicarse; revisa el quiz antes de salir.'
+            : 'Guardado cancelado. No se creó el quiz.';
+          if (!esEdicion && !(await limpiarQuizNuevo())) {
+            mensajeCancelado = 'Guardado cancelado, pero no se pudo limpiar el quiz incompleto.';
+          }
+          setToast({ mensaje: mensajeCancelado, tipo: 'advertencia' });
+          return;
+        }
         console.error('Error saving quiz:', requestError);
 
         let mensaje =
@@ -736,22 +813,32 @@ export default function QuizNuevo() {
             || mensaje;
         }
 
-        if (!esEdicion && createdQuizId) {
-          try {
-            await apiClient.delete(`/api/quizzes/${createdQuizId}`);
-          } catch (cleanupError) {
-            console.error('Error cleaning incomplete quiz:', cleanupError);
-            mensaje =
-              'Ocurrió un error al guardar el quiz y no se pudo limpiar el quiz incompleto.';
-          }
+        if (!esEdicion && !(await limpiarQuizNuevo())) {
+          mensaje =
+            'Ocurrió un error al guardar el quiz y no se pudo limpiar el quiz incompleto.';
         }
 
         setToast({
           mensaje,
           tipo: 'error',
         });
+      } finally {
+        guardadoControllerRef.current = null;
+        setGuardando(false);
+        setCancelandoGuardado(false);
       }
   }
+
+  /**
+   * No aborta la petición en curso (el servidor la procesaría igual): la deja
+   * terminar, se detiene antes de la siguiente y revierte lo que se creó.
+   */
+  function cancelarGuardado() {
+    if (!guardadoControllerRef.current) return;
+    setCancelandoGuardado(true);
+    guardadoControllerRef.current.abort();
+  }
+
 
   if (!code) {
     return <p className="qn-empty">No se pudo identificar el grupo del quiz.</p>;
@@ -790,15 +877,15 @@ export default function QuizNuevo() {
   }
 
   return (
-    <article className="qn-screen">
-      <header className="qn-topbar">
+    <article className="qn-screen" aria-busy={guardando}>
+      <header className="qn-topbar" inert={guardando}>
         <button className="qn-icon-btn" onClick={toggleSidebar} title="Mostrar u ocultar menú" aria-label="Mostrar u ocultar menú">
           <SidebarToggleIcon />
         </button>
         <span className="qn-topbar-title">Docente</span>
       </header>
 
-      <article className="qn-body">
+      <article className="qn-body" inert={guardando}>
         <header className="qn-header">
           <h1 className="qn-title">{esEdicion ? 'Editar quiz' : 'Crear nuevo quiz'}</h1>
           <p className="qn-subtitle">Grupo {nombreGrupo || code}</p>
@@ -1029,7 +1116,12 @@ export default function QuizNuevo() {
           <button type="button" className="qn-btn-secondary" onClick={() => navigate(`/grupos/${code}`)}>
             Cancelar
           </button>
-          <button type="button" className="qn-btn-primary" onClick={() => { void handleSubmit(); }}>
+          <button
+            type="button"
+            className="qn-btn-primary"
+            disabled={guardando}
+            onClick={() => { void handleSubmit(); }}
+          >
             {esEdicion ? 'Guardar Cambios' : 'Crear Quiz'}
           </button>
         </footer>
@@ -1042,6 +1134,16 @@ export default function QuizNuevo() {
           || 'Esto puede tardar unos minutos'}
         avance={quizPolling.status?.avance}
         onCancel={quizPolling.cancel}
+      />
+      <TaskGeneratingOverlay
+        visible={guardando}
+        title={cancelandoGuardado ? 'Cancelando guardado' : 'Guardando quiz'}
+        subtitle={cancelandoGuardado
+          ? 'Por favor espera, deshaciendo lo que ya se guardó.'
+          : avanceGuardado.total > 0
+          ? `Por favor espera. Guardando pregunta ${Math.min(avanceGuardado.actual + 1, avanceGuardado.total)} de ${avanceGuardado.total}.`
+          : 'Por favor espera.'}
+        onCancel={cancelandoGuardado ? undefined : cancelarGuardado}
       />
       <Toast toast={toast} onCerrar={cerrarToast}/>
     </article>

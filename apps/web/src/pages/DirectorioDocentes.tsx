@@ -392,7 +392,7 @@ useEffect(() => {
           title="Mostrar u ocultar menú"
           aria-label="Mostrar u ocultar menú"
         >
-          <i className="bi bi-list"></i>
+          <i className="bi bi-layout-sidebar"></i>
         </button>
         <span className="dd-topbar-title">Docentes</span>
       </header>
