@@ -547,6 +547,7 @@ export default function GrupoDetalleDocente({ code }: { code: string }) {
       {modalAgregarAlumnos && (
         <AgregarAlumnosForm
           grupoId={grupo.id}
+          grupoClave={grupo.claveGrupo}
           alumnos={alumnosDisponibles}
           alumnosSeleccionados={alumnos.map((alumno) => alumno.id)}
           onCancel={() => setModalAgregarAlumnos(false)}
